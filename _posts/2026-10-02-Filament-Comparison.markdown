@@ -74,3 +74,5 @@ Chemical solvents carry flammability, respiratory, and environmental hazards. Ad
    * Acetone, IPA, and Ethyl Acetate have extremely low flash points and heavy vapors that sink to floor level.
    * Eliminate all ignition sources: open flames, unsealed heating elements, non-explosion-proof electrical switches, and static discharge risks.
    * Store solvents in designated flammables safety cabinets within original, clearly labeled chemical safety containers.
+
+![Filament comparison comic]({{ '/assets/images/Filaments.png' | relative_url }})

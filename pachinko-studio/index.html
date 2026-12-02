@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pachinko Craft Studio — 2D Board Builder &amp; 3D Physics Simulator</title>
+  <meta name="description" content="Design authentic Japanese Pachinko machines in a 2D CAD blueprint editor with nails, tulips, windmills, wings, and warp tunnels, then play and benchmark them in a real-time 3D Three.js physics simulator.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">玉</div>
+        <div>
+          <h1>Pachinko Craft Studio</h1>
+          <div class="subtitle">2D Machine Blueprint Builder &amp; 3D Physics Parlor</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Workspace View">
+        <button id="tab-split" class="mode-tab active" role="tab" data-mode="split">Split Studio (2D + 3D)</button>
+        <button id="tab-edit" class="mode-tab" role="tab" data-mode="edit">2D Board Editor</button>
+        <button id="tab-play" class="mode-tab" role="tab" data-mode="play">3D Play Parlor</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <select id="preset-select" title="Load authentic Pachinko machine preset">
+          <option value="masamura_1948">Masamura Classic (1948)</option>
+          <option value="nishijin_tulip">Nishijin Tulip Cascade (1974)</option>
+          <option value="hanemono_wings">Hanemono Wing Master (1985)</option>
+          <option value="fever_dejipachi">Neon Shibuya Fever (Modern)</option>
+          <option value="blank_canvas">Empty Workshop Canvas</option>
+        </select>
+        <select id="theme-select" title="Cabinet art &amp; finish theme">
+          <option value="cobalt_chrome">Masamura Cobalt</option>
+          <option value="shogun_walnut">Shogun Walnut</option>
+          <option value="sakura_gold">Sakura Brass</option>
+          <option value="neon_shibuya">Neon Shibuya</option>
+        </select>
+        <button id="btn-io" class="btn" title="Export or Import Board JSON">Save / Load</button>
+        <button id="btn-guide" class="btn" title="Pachinko Anatomy &amp; Engineering Guide">Anatomy Guide</button>
+        <button id="btn-mute" class="btn" title="Toggle Web Audio sound effects">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Studio -->
+    <main class="workspace">
+      <!-- Left Sidebar: Draggable Component Palette -->
+      <aside id="sidebar-left" class="sidebar-left" aria-label="Pachinko Component Palette">
+        <div class="panel-header">
+          <span>Machine Parts</span>
+          <span style="font-size:10px;color:var(--text-muted)">Drag or Click</span>
+        </div>
+        <div id="palette-container" class="panel-scroll"></div>
+      </aside>
+
+      <!-- Center Stage: 2D Blueprint + 3D Three.js Cabinet -->
+      <section class="stage-area">
+        <!-- 2D Board Editor Pane -->
+        <div id="pane-2d" class="pane">
+          <div class="pane-toolbar">
+            <div class="toolbar-group">
+              <button id="btn-undo" class="btn btn-sm" title="Undo (Ctrl+Z)">Undo</button>
+              <button id="btn-redo" class="btn btn-sm" title="Redo (Ctrl+Y)">Redo</button>
+              <button id="btn-mirror" class="btn btn-sm btn-toggle" title="Mirror edits symmetrically across centerline">Mirror</button>
+              <button id="btn-snap" class="btn btn-sm btn-toggle active" title="Snap coordinates to 5mm grid">Snap</button>
+            </div>
+            <div class="toolbar-group">
+              <button id="btn-clearance" class="btn btn-sm btn-toggle active" title="Highlight 11mm ball clearance &amp; jam warnings">Gauge</button>
+              <button id="btn-heat-2d" class="btn btn-sm btn-toggle" title="Overlay ball flow heatmap on 2D blueprint">Heat</button>
+              <button id="btn-clear-board" class="btn btn-sm btn-danger" title="Remove all components">Clear</button>
+            </div>
+          </div>
+          <div class="canvas-host">
+            <canvas id="editor-canvas"></canvas>
+            <div class="viewport-hud">
+              <div class="hud-pill">
+                <span>Parts: <strong id="hud-parts">0</strong></span>
+                <span>Nails: <strong id="hud-nails">0</strong></span>
+                <span>Tight Gaps: <strong id="hud-jams">0</strong></span>
+              </div>
+              <div class="hud-pill">Drag cyan handles to resize · Del to remove</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Three.js Parlor Pane -->
+        <div id="pane-3d" class="pane">
+          <div class="pane-toolbar">
+            <div class="toolbar-group">
+              <button class="btn btn-sm cam-btn active" data-cam="front">Front</button>
+              <button class="btn btn-sm cam-btn" data-cam="angled">3/4</button>
+              <button class="btn btn-sm cam-btn" data-cam="closeup">Zoom</button>
+              <button class="btn btn-sm cam-btn" data-cam="top">Top</button>
+            </div>
+            <div class="toolbar-group">
+              <button id="btn-glass" class="btn btn-sm btn-toggle active" title="Toggle front glass reflection">Glass</button>
+              <button id="btn-heat-3d" class="btn btn-sm btn-toggle" title="Overlay live flow heatmap in 3D">Heat</button>
+              <select id="sim-speed" title="Physics time scale" style="padding:3px 6px;font-size:11px">
+                <option value="0.35">0.35×</option>
+                <option value="0.6">0.6×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="1.75">1.75×</option>
+              </select>
+            </div>
+          </div>
+          <div class="canvas-host">
+            <div id="three-container"></div>
+            <div id="fever-banner" class="fever-banner">★ 777 FEVER MODE — ATTACKER OPEN! ★</div>
+            <div class="viewport-hud">
+              <div class="hud-pill">
+                <span>Active Balls: <strong id="hud-active-balls">0</strong></span>
+                <span>Bank: <strong id="hud-bank">120</strong></span>
+              </div>
+              <div class="hud-pill">Space: Fire · Drag 3D to Orbit · Scroll to Zoom</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Launch Controls, Telemetry & Component Inspector -->
+      <aside class="sidebar-right" aria-label="Launch Controls and Component Inspector">
+        <div class="panel-scroll">
+          <!-- Ball Injection Controls -->
+          <div class="section-card">
+            <div class="section-title">
+              <span>Ball Injector</span>
+              <span id="launch-mode-badge" style="color:var(--sky)">Arch Rail</span>
+            </div>
+            <div class="segmented">
+              <button id="mode-arch" class="btn btn-sm btn-toggle active">Classic Arch Rail</button>
+              <button id="mode-turret" class="btn btn-sm btn-toggle">Aimed Angle Nozzle</button>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <span id="lbl-power">Shooter Power (Handoru)</span>
+                <span id="val-power" class="val">62%</span>
+              </div>
+              <input id="slider-power" type="range" min="18" max="100" step="1" value="62">
+            </div>
+
+            <div id="turret-controls" style="display:none">
+              <div class="control-row">
+                <div class="control-label">
+                  <span>Injection Angle</span>
+                  <span id="val-angle" class="val">0°</span>
+                </div>
+                <input id="slider-angle" type="range" min="-68" max="68" step="1" value="0">
+              </div>
+              <div class="control-row">
+                <div class="control-label">
+                  <span>Nozzle Position (X)</span>
+                  <span id="val-turret-x" class="val">250 mm</span>
+                </div>
+                <input id="slider-turret-x" type="range" min="110" max="390" step="2" value="250">
+              </div>
+            </div>
+
+            <div class="launch-actions">
+              <button id="btn-fire" class="btn btn-fire">FIRE BALL (Space)</button>
+              <button id="btn-burst" class="btn btn-primary">Burst ×10</button>
+              <button id="btn-autofire" class="btn btn-toggle">Auto-Fire: Off</button>
+              <button id="btn-clear-balls" class="btn btn-sm">Clear Balls</button>
+              <button id="btn-quick-sim" class="btn btn-sm btn-accent" title="Simulate 100 balls rapidly to benchmark RTP &amp; build flow heatmap">Sim 100 Balls</button>
+            </div>
+          </div>
+
+          <!-- Board Performance Telemetry -->
+          <div class="section-card">
+            <div class="section-title">
+              <span>Board Performance</span>
+              <button id="btn-reset-stats" class="btn btn-sm">Reset</button>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">Payout (RTP)</div>
+                <div id="kpi-rtp" class="kpi-val gold">0.0%</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Net Balls</div>
+                <div id="kpi-net" class="kpi-val">0</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Launched / Won</div>
+                <div id="kpi-io" class="kpi-val" style="font-size:13px">0 / 0</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Fevers / Jams</div>
+                <div id="kpi-fj" class="kpi-val" style="font-size:13px">0 / 0</div>
+              </div>
+            </div>
+            <div id="hit-breakdown" class="hit-breakdown"></div>
+          </div>
+
+          <!-- Selected Component Inspector -->
+          <div class="section-card">
+            <div class="section-title">
+              <span>Component Inspector</span>
+              <span id="inspector-type-tag" style="color:var(--text-dim);font-weight:600">None</span>
+            </div>
+            <div id="inspector-body">
+              <div class="inspector-empty">Select any part on the 2D blueprint to inspect, resize, rotate, or tune its payout &amp; link group.</div>
+            </div>
+          </div>
+
+          <!-- Board Physics Tuning -->
+          <div class="section-card">
+            <div class="section-title"><span>Cabinet Physics</span></div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Board Tilt (Off Vertical)</span>
+                <span id="val-tilt" class="val">4.0°</span>
+              </div>
+              <input id="slider-tilt" type="range" min="2" max="28" step="0.5" value="4">
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Bounce / Restitution</span>
+                <span id="val-rest" class="val">1.00×</span>
+              </div>
+              <input id="slider-rest" type="range" min="0.7" max="1.35" step="0.05" value="1.0">
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Nail Chaos Jitter</span>
+                <span id="val-chaos" class="val">0.08</span>
+              </div>
+              <input id="slider-chaos" type="range" min="0" max="0.25" step="0.01" value="0.08">
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Anatomy & Research Guide Modal -->
+  <div id="modal-guide" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="guide-title">Pachinko Engineering &amp; Board Craft Guide</h2>
+        <button class="btn btn-sm modal-close" data-close="modal-guide">Close</button>
+      </div>
+      <div class="modal-body">
+        <h3>1. What All Pachinko Machines Share</h3>
+        <p>From Takeichi Masamura's 1948 Nagoya blueprint to 1970s Nishijin mechanical boards and modern digital Fever parlors, every Pachinko machine combines a standardized <strong>11.0 mm chrome steel ball</strong> (~5.5 g), a vertical playfield tilted <strong>3°–5° off vertical</strong> behind glass, a curved <strong>outer shooter arch</strong>, and a tuned maze of <strong>brass nails (<em>kugi</em>)</strong> leading down to an <strong>Out Hole</strong>.</p>
+        <h3>2. Core Building Blocks in Your Palette</h3>
+        <ul>
+          <li><strong>Brass Nails &amp; Arrays (<em>Kugi / Tenkugi</em>):</strong> Place a diamond crown at top center to split ball flow, diagonal armor lines (<em>Yoroi</em>) along the walls, and tight guard pairs around pockets. Use the <strong>11mm Gauge</strong> overlay to catch gaps narrower than 11.4 mm that cause ball jams.</li>
+          <li><strong>Windmills (<em>Fūsha</em>):</strong> Free-spinning star wheels that absorb linear momentum into angular spin, slowing descent and kicking balls unpredictably.</li>
+          <li><strong>Tulip Pockets (<em>Chūrippu</em>):</strong> Narrow when closed; hit them once to bloom their petals wide into a generous funnel. Assign matching <strong>Link Groups (<em>Rendō</em>)</strong> so hitting a Chucker or upper Tulip opens lower Tulips across the board!</li>
+          <li><strong>Start Chucker (<em>Heso</em>) &amp; Bonus Attacker (<em>Atakkā</em>):</strong> Dropping a ball into the Chucker spins the 3-reel cabinet marquee. Hitting <strong>7-7-7 Fever</strong> swings open every Attacker trapdoor for 10 seconds of massive payouts!</li>
+          <li><strong>Hanemono Wings (<em>Hane</em>):</strong> 1980s articulated mechanical wings that rhythmically flap open to scoop falling balls into a high-payout V-zone.</li>
+          <li><strong>Warp Tunnels (<em>Wāpu</em>):</strong> Drag both the <code>IN</code> portal and <code>OUT</code> spout independently in 2D to ferry side-lane shots straight onto a central stage.</li>
+        </ul>
+        <h3>3. How to Tune Your Machine Like a <em>Kugishi</em> (Nail Master)</h3>
+        <ul>
+          <li>Use <strong>Split Studio</strong> to drag parts in 2D and see the 3D machine update live.</li>
+          <li>Switch between <strong>Classic Arch Rail</strong> (launch power controls drop zone from left → center → right) and <strong>Aimed Angle Nozzle</strong> (inject steel balls at exact angles into any lane).</li>
+          <li>Click <strong>Sim 100 Balls</strong> and enable <strong>Heatmap</strong> to measure your board's true <strong>Payout Ratio (RTP)</strong> and spot dead zones or overly generous funnels! Real parlor machines typically aim for 85%–115% RTP during normal testing.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Load JSON Modal -->
+  <div id="modal-io" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="io-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="io-title">Export / Import Machine Blueprint (JSON)</h2>
+        <button class="btn btn-sm modal-close" data-close="modal-io">Close</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:8px">Copy this JSON to save or share your custom Pachinko machine, or paste any saved blueprint below and click <strong>Load Blueprint</strong>.</p>
+        <textarea id="io-textarea" spellcheck="false"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+          <button id="btn-io-copy" class="btn">Copy JSON</button>
+          <button id="btn-io-download" class="btn">Download .json</button>
+          <button id="btn-io-load" class="btn btn-primary">Load Blueprint</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Local Third-Party Libraries (Zero CDN, x20web CSP Sandbox Compatible) -->
+  <script src="./lib/three.min.js"></script>
+  <script src="./lib/OrbitControls.js"></script>
+  <script src="./lib/RoomEnvironment.js"></script>
+
+  <!-- Application Modules -->
+  <script src="./js/components.js"></script>
+  <script src="./js/presets.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/physics.js"></script>
+  <script src="./js/editor2d.js"></script>
+  <script src="./js/renderer3d.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
