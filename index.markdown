@@ -6,10 +6,5 @@ This is the index.markdown file.
 
 layout: home
 ---
-# Doug's Not-a-Blog-o
 
-This isn't my blog. I don't have one. This is a collection of random writings from when I'm feeling inspired.
-
-Or when I'm bored.
-
-See the Posts for content.
+This isn't a blog. I don't have one. This is a collection of random content I want to share.
