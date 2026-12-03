@@ -20,7 +20,7 @@
   class PachinkoRenderer3D {
     constructor(container) {
       this.container = container;
-      this.showGlass = true;
+      this.viewMode3D = 'normal'; // 'normal' | 'heatmap' | 'ballcam'
       this.showHeatmap = false;
       this.showTrails = true;
       this.currentThemeId = null;
@@ -28,14 +28,24 @@
       this.dynamicMeshes = new Map();
       this.sparks = [];
       this.launchConfig = { mode: 'arch', power: 0.62, angleDeg: 0, turretX: BOARD.PLAY_CX };
+      this._hasPreviewPts = false;
+
+      // Ball Cam chasing state
+      this.chaseBallId = null;
+      this.ballCamActive = false;
+      this._ballCamLook = new THREE.Vector3(0, 0.02, 0);
+      this._chaseVelSmooth = new THREE.Vector2(0, 0);
+      this._lastBallPos = new THREE.Vector3(0, 0.45, 0.08);
+      this._lingerTimer = 0;
+      this._userOrbited = false;
 
       this._initThree();
       this._initCabinet();
       this._initBallAndNailInstancing();
       this._initAimAndHeatmapOverlays();
       this._initSparkSystem();
-      this.setCameraPreset('front');
       this.resize();
+      this.resetCameraToFullBoard();
     }
 
     _initThree() {
@@ -74,10 +84,15 @@
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.07;
         this.controls.minDistance = 3.2;
-        this.controls.maxDistance = 16;
+        this.controls.maxDistance = 24;
         this.controls.maxPolarAngle = Math.PI * 0.72;
         this.controls.minPolarAngle = Math.PI * 0.18;
-        this.controls.target.set(0, 0.05, 0);
+        this.controls.target.set(0, 0.02, 0);
+        this.controls.addEventListener('start', () => {
+          if (this.viewMode3D !== 'ballcam') {
+            this._userOrbited = true;
+          }
+        });
       }
 
       // Parlor Studio Lighting
@@ -118,16 +133,6 @@
         darkMetal: new THREE.MeshStandardMaterial({ color: 0x161f30, metalness: 0.65, roughness: 0.38, envMapIntensity: 0.45 }),
         cabinetWood: new THREE.MeshStandardMaterial({ color: 0x26150b, metalness: 0.22, roughness: 0.36, envMapIntensity: 0.14 }),
         cabinetTrim: new THREE.MeshStandardMaterial({ color: 0xc99a45, metalness: 0.85, roughness: 0.24, envMapIntensity: 0.95 }),
-        glass: new THREE.MeshPhysicalMaterial({
-          color: 0xdff2ff,
-          transparent: true,
-          opacity: 0.06,
-          roughness: 0.06,
-          metalness: 0.05,
-          reflectivity: 0.65,
-          envMapIntensity: 0.45,
-          depthWrite: false,
-        }),
       };
 
       // Group for user-placed components
@@ -357,11 +362,6 @@
       outHole.position.copy(to3D(BOARD.PLAY_CX, BOARD.OUT_HOLE_Y + 2, 2));
       this.cabinetRoot.add(outHole);
 
-      // Front Glass Pane (subtle reflections, toggleable)
-      this.glassMesh = new THREE.Mesh(new THREE.PlaneGeometry(bw + 0.06, bh + 0.06), this.mats.glass);
-      this.glassMesh.position.set(0, 0, 0.24);
-      this.cabinetRoot.add(this.glassMesh);
-
       // Subtle decorative cabinet LED border trim
       const trimLeft = new THREE.Mesh(new THREE.BoxGeometry(0.04, bh + 0.1, 0.05), this.mats.cabinetTrim);
       trimLeft.position.set(-bw * 0.5 - 0.02, 0, 0.42);
@@ -509,7 +509,6 @@
 
       this.mats.cabinetWood.color.setHex(theme.cabinetColor);
       this.mats.cabinetTrim.color.setHex(theme.cabinetTrim);
-      this.mats.glass.color.setHex(theme.glassTint);
 
       if (this.backboardMat.map) this.backboardMat.map.dispose();
       this.backboardMat.map = this._makeBackboardTexture(theme);
@@ -547,8 +546,10 @@
         }
         this.previewLine.geometry.setDrawRange(0, n);
         pos.needsUpdate = true;
-        this.previewLine.visible = true;
+        this._hasPreviewPts = true;
+        this.previewLine.visible = !(this.viewMode3D === 'ballcam' && this.ballCamActive);
       } else {
+        this._hasPreviewPts = false;
         this.previewLine.visible = false;
       }
     }
@@ -1046,39 +1047,168 @@
       this.heatTex.needsUpdate = true;
     }
 
-    setCameraPreset(name) {
-      if (!this.camera || !this.controls) return;
-      if (name === 'angled') {
-        this.camera.position.set(4.4, 1.2, 9.8);
+    _computeBaseCameraPos() {
+      const aspect = (this.camera && this.camera.aspect) ? this.camera.aspect : 1;
+      const vFov = (38 * Math.PI) / 180;
+      const tanHalfV = Math.tan(vFov * 0.5);
+      // Fit full cabinet (5.52 wide x 7.02 tall) with breathing margin in both portrait & landscape
+      const zForHeight = (7.45 * 0.5) / tanHalfV;
+      const zForWidth = (5.9 * 0.5) / (tanHalfV * Math.max(0.35, aspect));
+      const z = Math.max(zForHeight, zForWidth);
+      return new THREE.Vector3(0, 0.02, z);
+    }
+
+    resetCameraToFullBoard() {
+      if (!this.camera) return;
+      const pos = this._computeBaseCameraPos();
+      this.camera.fov = 38;
+      this.camera.updateProjectionMatrix();
+      this.camera.position.copy(pos);
+      if (this.controls) {
         this.controls.target.set(0, 0.02, 0);
-      } else if (name === 'closeup') {
-        this.camera.position.set(0.2, -0.4, 5.4);
-        this.controls.target.set(0, -0.35, 0);
-      } else if (name === 'top') {
-        this.camera.position.set(0, 3.8, 8.2);
-        this.controls.target.set(0, 0.65, 0);
+        this.controls.maxDistance = Math.max(20, pos.z + 6);
+        this.controls.update();
       } else {
-        // front — shows entire cabinet from top Fever marquee to bottom chrome tray!
-        this.camera.position.set(0, 0.04, 11.4);
-        this.controls.target.set(0, 0.02, 0);
+        this.camera.lookAt(0, 0.02, 0);
       }
-      this.controls.update();
+      this._ballCamLook.set(0, 0.02, 0);
+    }
+
+    setViewMode3D(mode) {
+      const next = (mode === 'heatmap' || mode === 'ballcam') ? mode : 'normal';
+      const prev = this.viewMode3D;
+      this.viewMode3D = next;
+      this.showHeatmap = (next === 'heatmap');
+
+      if (next === 'ballcam') {
+        if (this.controls) {
+          this.controls.enabled = false;
+          this._ballCamLook.copy(this.controls.target);
+        }
+        this.chaseBallId = null;
+        this._lingerTimer = 0;
+        this._chaseVelSmooth.set(0, 0);
+      } else {
+        if (this.controls) this.controls.enabled = true;
+        this.ballCamActive = false;
+        this.previewLine.visible = this._hasPreviewPts;
+        if (prev === 'ballcam' || (next === 'normal' && prev === 'normal')) {
+          this._userOrbited = false;
+          this.resetCameraToFullBoard();
+        }
+      }
+    }
+
+    _updateBallCam(physics, dt) {
+      this.cabinetRoot.updateMatrixWorld(true);
+      const balls = physics.balls;
+
+      // Keep tracking the locked ball until it finishes, then acquire newest active ball
+      let ball = null;
+      if (this.chaseBallId != null) {
+        ball = balls.find((b) => b.id === this.chaseBallId) || null;
+      }
+      if (!ball && balls.length > 0) {
+        ball = balls[balls.length - 1];
+        this.chaseBallId = ball.id;
+        this._lingerTimer = 0;
+        this._chaseVelSmooth.set(ball.vx * SCALE, -ball.vy * SCALE);
+      } else if (!ball) {
+        this.chaseBallId = null;
+      }
+
+      const aspect = this.camera.aspect || 1;
+      const safeDt = Math.min(0.05, Math.max(0.001, dt || 0.016));
+      let desiredLocalPos;
+      let desiredLocalLook;
+      let targetFov;
+      let posRate;
+      let lookRate;
+
+      if (ball) {
+        this.ballCamActive = true;
+        const zOff = ball.warping ? 14 : 7.5;
+        const bPos = to3D(ball.x, ball.y, zOff);
+        this._lastBallPos.copy(bPos);
+        this._lingerTimer = 0.45;
+
+        const vx3 = ball.vx * SCALE;
+        const vy3 = -ball.vy * SCALE;
+        const velAlpha = 1 - Math.exp(-safeDt * 5.0);
+        this._chaseVelSmooth.x += (vx3 - this._chaseVelSmooth.x) * velAlpha;
+        this._chaseVelSmooth.y += (vy3 - this._chaseVelSmooth.y) * velAlpha;
+
+        const zDist = 2.05 + Math.max(0, (0.85 - aspect) * 1.45);
+        if (ball.inShooter) {
+          desiredLocalPos = new THREE.Vector3(bPos.x + 0.52, bPos.y - 0.12, zDist * 0.92);
+          desiredLocalLook = new THREE.Vector3(bPos.x + 0.18, bPos.y + 0.35, 0.08);
+        } else {
+          const lx = Math.max(-0.34, Math.min(0.34, this._chaseVelSmooth.x * 0.08));
+          const ly = Math.max(-0.42, Math.min(0.24, this._chaseVelSmooth.y * 0.07 - 0.14));
+          desiredLocalPos = new THREE.Vector3(bPos.x * 0.92 - lx * 0.3, bPos.y + 0.42, zDist);
+          desiredLocalLook = new THREE.Vector3(bPos.x + lx, bPos.y + ly, 0.08);
+        }
+        targetFov = 48;
+        posRate = 8.5;
+        lookRate = 11.5;
+      } else if (this._lingerTimer > 0) {
+        this._lingerTimer -= safeDt;
+        this.ballCamActive = false;
+        const zDist = 2.35 + Math.max(0, (0.85 - aspect) * 1.45);
+        desiredLocalPos = new THREE.Vector3(this._lastBallPos.x * 0.85, this._lastBallPos.y + 0.35, zDist);
+        desiredLocalLook = new THREE.Vector3(this._lastBallPos.x, this._lastBallPos.y, 0.08);
+        targetFov = 46;
+        posRate = 4.5;
+        lookRate = 6.0;
+      } else {
+        this.ballCamActive = false;
+        const readyZ = 4.5 + Math.max(0, (0.8 - aspect) * 2.6);
+        desiredLocalPos = new THREE.Vector3(-0.35, 0.72, readyZ);
+        desiredLocalLook = new THREE.Vector3(-0.15, 0.52, 0.08);
+        targetFov = 42;
+        posRate = 3.5;
+        lookRate = 4.5;
+      }
+
+      // Transform from tilted cabinet-local space into world space
+      desiredLocalPos.applyMatrix4(this.cabinetRoot.matrixWorld);
+      desiredLocalLook.applyMatrix4(this.cabinetRoot.matrixWorld);
+
+      const posAlpha = 1 - Math.exp(-safeDt * posRate);
+      const lookAlpha = 1 - Math.exp(-safeDt * lookRate);
+      this.camera.position.lerp(desiredLocalPos, posAlpha);
+      this._ballCamLook.lerp(desiredLocalLook, lookAlpha);
+
+      const nextFov = this.camera.fov + (targetFov - this.camera.fov) * (1 - Math.exp(-safeDt * 5.0));
+      if (Math.abs(nextFov - this.camera.fov) > 0.01) {
+        this.camera.fov = nextFov;
+        this.camera.updateProjectionMatrix();
+      }
+
+      this.camera.lookAt(this._ballCamLook);
+      if (this.controls) this.controls.target.copy(this._ballCamLook);
+      this.previewLine.visible = this._hasPreviewPts && !this.ballCamActive;
     }
 
     resize() {
-      const w = Math.max(240, this.container.clientWidth || 640);
-      const h = Math.max(240, this.container.clientHeight || 600);
+      const w = Math.max(200, this.container.clientWidth || 640);
+      const h = Math.max(200, this.container.clientHeight || 600);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      if (this.viewMode3D !== 'ballcam') {
+        const base = this._computeBaseCameraPos();
+        if (this.controls) this.controls.maxDistance = Math.max(20, base.z + 6);
+        if (!this._userOrbited) {
+          this.resetCameraToFullBoard();
+        }
+      }
     }
 
     /**
      * Syncs all dynamic 3D objects from the physics engine and renders one frame.
      */
     renderFrame(physics, dt) {
-      this.glassMesh.visible = this.showGlass;
-
       // 1. Update Instanced Steel Ball Bearings
       const balls = physics.balls;
       const count = Math.min(MAX_BALL_INSTANCES, balls.length);
@@ -1191,7 +1321,12 @@
       // 5. Optional 3D Heatmap Overlay
       this._updateHeatmapTexture(physics);
 
-      if (this.controls) this.controls.update();
+      // 6. Camera update (Ball Cam chase or OrbitControls)
+      if (this.viewMode3D === 'ballcam') {
+        this._updateBallCam(physics, dt);
+      } else if (this.controls) {
+        this.controls.update();
+      }
       this.renderer.render(this.scene, this.camera);
     }
   }

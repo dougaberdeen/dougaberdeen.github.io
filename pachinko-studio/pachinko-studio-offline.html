@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Pachinko Craft Studio — 2D Board Builder &amp; 3D Physics Simulator</title>
   <meta name="description" content="Design authentic Japanese Pachinko machines in a 2D CAD blueprint editor with nails, tulips, windmills, wings, and warp tunnels, then play and benchmark them in a real-time 3D Three.js physics simulator.">
   <style>
-/* Pachinko Studio — Tactile Arcade-Precision Stylesheet */
+/* Pachinko Studio — Tactile Arcade-Precision & Mobile-First Stylesheet */
 :root {
   --bg-app: #0a0e17;
   --bg-panel: #111826;
@@ -40,6 +40,7 @@ html, body {
   font-size: 13px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .app-shell {
@@ -47,25 +48,34 @@ html, body {
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
 }
 
 /* Top Header Bar */
 .topbar {
-  height: 52px;
+  min-height: 52px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
-  gap: 12px;
+  padding: 6px 14px;
+  gap: 10px;
   flex-shrink: 0;
+}
+
+.topbar-primary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .brand-mark {
@@ -86,6 +96,7 @@ html, body {
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .brand .subtitle {
@@ -100,6 +111,7 @@ html, body {
   border-radius: 8px;
   padding: 3px;
   gap: 3px;
+  flex-shrink: 0;
 }
 
 .mode-tab {
@@ -112,6 +124,7 @@ html, body {
   border-radius: 6px;
   cursor: pointer;
   transition: background 0.14s, color 0.14s;
+  white-space: nowrap;
 }
 
 .mode-tab:hover {
@@ -128,6 +141,12 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: nowrap;
+}
+
+/* In 3D Play Mode, keep extra topbar chrome out of the way */
+.app-shell.mode-play .edit-only-action {
+  display: none;
 }
 
 select, input[type="text"], input[type="number"] {
@@ -220,7 +239,7 @@ select:focus, input:focus {
   overflow: hidden;
 }
 
-/* Left Sidebar: Component Palette */
+/* Left Sidebar: Component Palette (visible in Blueprint mode) */
 .sidebar-left {
   width: 248px;
   background: var(--bg-panel);
@@ -231,6 +250,7 @@ select:focus, input:focus {
   flex-shrink: 0;
 }
 
+/* Right Sidebar: Inspector, Benchmark & Physics (visible in Blueprint mode) */
 .sidebar-right {
   width: 296px;
   background: var(--bg-panel);
@@ -239,6 +259,12 @@ select:focus, input:focus {
   flex-direction: column;
   min-height: 0;
   flex-shrink: 0;
+}
+
+/* Hide sidebars completely in 3D Play Mode so the 3D board fills the screen */
+.app-shell.mode-play .sidebar-left,
+.app-shell.mode-play .sidebar-right {
+  display: none;
 }
 
 .panel-header {
@@ -252,6 +278,17 @@ select:focus, input:focus {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-dim);
+}
+
+.panel-hint-desktop {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.panel-hint-mobile {
+  display: none;
+  font-size: 10px;
+  color: var(--sky);
 }
 
 .panel-scroll {
@@ -344,7 +381,7 @@ select:focus, input:focus {
   text-overflow: ellipsis;
 }
 
-/* Center Stage (2D Editor + 3D Viewports) */
+/* Center Stage */
 .stage-area {
   flex: 1;
   display: flex;
@@ -367,21 +404,66 @@ select:focus, input:focus {
   display: none;
 }
 
-.pane + .pane:not(.hidden) {
-  border-left: 1px solid var(--border);
-}
-
 .pane-toolbar {
-  height: 38px;
+  min-height: 40px;
   background: rgba(17, 24, 38, 0.94);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
+  padding: 5px 10px;
   gap: 6px;
   flex-shrink: 0;
   overflow-x: auto;
+}
+
+.pane-toolbar-3d {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.view3d-segmented {
+  display: inline-flex;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.view3d-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  padding: 5px 11px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.view3d-btn:hover {
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+
+.view3d-btn.active {
+  background: var(--sky-dim);
+  color: #7dd3fc;
+  box-shadow: inset 0 0 0 1px var(--sky);
+}
+
+.hud-inline-3d {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.hud-inline-3d strong {
+  color: var(--text-main);
+  font-family: var(--font-mono);
 }
 
 .toolbar-group {
@@ -406,9 +488,88 @@ select:focus, input:focus {
 #three-container {
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
-/* Floating HUD badges inside 3D / 2D viewports */
+/* Mobile scroll cue (hidden on desktop) */
+.mobile-scroll-cue {
+  display: none;
+}
+
+/* Focused 3D Play Controls Dock */
+.play-dock {
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.play-velocity {
+  flex: 1;
+  max-width: 340px;
+  min-width: 150px;
+}
+
+.play-velocity .control-label {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.play-velocity input[type="range"] {
+  height: 28px;
+}
+
+.btn-fire {
+  min-width: 148px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  border: 1px solid #fde68a;
+  color: #090d16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.28);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.btn-fire:hover {
+  background: linear-gradient(180deg, #fcd34d 0%, #d97706 100%);
+  border-color: #fef08a;
+}
+
+.btn-fire.firing,
+.btn-fire:active {
+  transform: scale(0.97);
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.55);
+}
+
+.fire-main {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+.fire-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.82;
+  letter-spacing: 0.02em;
+}
+
+/* Floating HUD badges inside viewports */
 .viewport-hud {
   position: absolute;
   bottom: 10px;
@@ -440,23 +601,49 @@ select:focus, input:focus {
   font-family: var(--font-mono);
 }
 
+.ballcam-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 14, 23, 0.82);
+  border: 1px solid var(--sky);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  pointer-events: none;
+  display: none;
+  white-space: nowrap;
+}
+
+.ballcam-badge.active {
+  display: block;
+}
+
 .fever-banner {
   position: absolute;
-  bottom: 46px;
+  bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
   background: linear-gradient(90deg, #b91c1c, #d97706, #b91c1c);
   color: #fef08a;
   font-weight: 800;
-  font-size: 12.5px;
-  letter-spacing: 0.08em;
-  padding: 5px 16px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  padding: 5px 14px;
   border-radius: 7px;
   border: 1px solid #fde047;
   box-shadow: 0 6px 22px rgba(220, 38, 38, 0.45);
   pointer-events: none;
   display: none;
   white-space: nowrap;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   animation: pulseBanner 0.55s infinite alternate;
 }
 
@@ -486,6 +673,7 @@ select:focus, input:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
 }
 
 .control-row {
@@ -514,39 +702,6 @@ input[type="range"] {
   width: 100%;
   accent-color: var(--gold);
   cursor: pointer;
-}
-
-.segmented {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.segmented .btn {
-  width: 100%;
-}
-
-.launch-actions {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.launch-actions .btn-fire {
-  grid-column: 1 / -1;
-  padding: 9px 12px;
-  font-size: 13px;
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
-  border-color: #fbbf24;
-  color: #090d16;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-.launch-actions .btn-fire:hover {
-  filter: brightness(1.08);
 }
 
 /* Telemetry KPI Grid */
@@ -624,7 +779,7 @@ input[type="range"] {
   padding: 3px 0;
 }
 
-/* Modal (Pachinko Research & Craft Guide + JSON I/O) */
+/* Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -634,7 +789,7 @@ input[type="range"] {
   align-items: center;
   justify-content: center;
   z-index: 100;
-  padding: 20px;
+  padding: 16px;
 }
 
 .modal-backdrop.open {
@@ -707,7 +862,7 @@ input[type="range"] {
 
 .toast {
   position: fixed;
-  bottom: 18px;
+  bottom: 86px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
   background: #1e293b;
@@ -721,6 +876,8 @@ input[type="range"] {
   pointer-events: none;
   transition: opacity 0.18s, transform 0.18s;
   z-index: 200;
+  max-width: 92vw;
+  text-align: center;
 }
 
 .toast.show {
@@ -728,68 +885,244 @@ input[type="range"] {
   transform: translateX(-50%) translateY(0);
 }
 
-/* Responsive adjustments */
-@media (max-width: 1120px) {
-  .sidebar-left { width: 208px; }
-  .sidebar-right { width: 262px; }
+/* Medium screens */
+@media (max-width: 1080px) {
   .brand .subtitle { display: none; }
+  .sidebar-left { width: 216px; }
+  .sidebar-right { width: 256px; }
+}
+
+/* Mobile & Portrait Layout (<= 820px) */
+@media (max-width: 820px) {
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .topbar-primary {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .brand h1 {
+    display: none;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .mode-tab {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .topbar-actions {
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 1px;
+  }
+
+  .topbar-actions select {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+
+  /* 3D Play Mode on mobile: maximize board height, sleek bottom play dock */
+  .app-shell.mode-play .topbar-actions {
+    display: flex;
+  }
+
+  .pane-toolbar-3d {
+    padding: 5px 8px;
+  }
+
+  .view3d-btn {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+
+  .hud-inline-3d {
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .play-dock {
+    padding: 10px 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+  }
+
+  .play-velocity {
+    min-width: 0;
+  }
+
+  .btn-fire {
+    min-width: 118px;
+    padding: 11px 14px;
+  }
+
+  .fire-main {
+    font-size: 14px;
+  }
+
+  /* 2D Blueprint Mode on mobile: vertical scroll with Blueprint first, then Components below, then Inspector */
+  .app-shell.mode-edit .workspace {
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-shell.mode-edit .stage-area {
+    order: 1;
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .app-shell.mode-edit #pane-2d {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .app-shell.mode-edit .canvas-host-2d {
+    flex: 0 0 auto;
+    height: min(62vh, 112vw);
+    min-height: 320px;
+    width: 100%;
+  }
+
+  .hud-desktop-tip {
+    display: none;
+  }
+
+  .app-shell.mode-edit .mobile-scroll-cue {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--bg-surface);
+    border: none;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    color: var(--sky);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+  }
+
+  .app-shell.mode-edit .sidebar-left {
+    order: 2;
+    width: 100%;
+    flex: 0 0 auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    min-height: auto;
+  }
+
+  .app-shell.mode-edit .sidebar-right {
+    order: 3;
+    width: 100%;
+    flex: 0 0 auto;
+    border-left: none;
+    min-height: auto;
+  }
+
+  .app-shell.mode-edit .sidebar-left .panel-scroll,
+  .app-shell.mode-edit .sidebar-right .panel-scroll {
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+
+  .panel-hint-desktop { display: none; }
+  .panel-hint-mobile { display: inline; }
+
+  .app-shell.mode-edit .palette-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .app-shell.mode-edit .palette-item {
+    padding: 8px;
+    gap: 7px;
+  }
+
+  .app-shell.mode-edit .palette-hint {
+    display: none;
+  }
+
+  .app-shell.mode-edit .palette-name {
+    flex-direction: column;
+    gap: 1px;
+  }
 }
 
 </style>
 </head>
 <body>
-  <div class="app-shell">
+  <div id="app-shell" class="app-shell mode-play">
     <!-- Top Header -->
     <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">玉</div>
-        <div>
-          <h1>Pachinko Craft Studio</h1>
-          <div class="subtitle">2D Machine Blueprint Builder &amp; 3D Physics Parlor</div>
+      <div class="topbar-primary">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">玉</div>
+          <div>
+            <h1>Pachinko Studio</h1>
+            <div class="subtitle">2D Blueprint Builder &amp; 3D Physics Parlor</div>
+          </div>
         </div>
+
+        <nav class="mode-tabs" role="tablist" aria-label="Workspace Mode">
+          <button id="tab-play" class="mode-tab active" role="tab" aria-selected="true" data-mode="play">3D Play</button>
+          <button id="tab-edit" class="mode-tab" role="tab" aria-selected="false" data-mode="edit">2D Blueprint</button>
+        </nav>
+
+        <button id="btn-mute" class="btn btn-sm btn-mute-inline" title="Toggle Web Audio sound effects" aria-label="Toggle Sound">Sound: On</button>
       </div>
 
-      <nav class="mode-tabs" role="tablist" aria-label="Workspace View">
-        <button id="tab-split" class="mode-tab active" role="tab" data-mode="split">Split Studio (2D + 3D)</button>
-        <button id="tab-edit" class="mode-tab" role="tab" data-mode="edit">2D Board Editor</button>
-        <button id="tab-play" class="mode-tab" role="tab" data-mode="play">3D Play Parlor</button>
-      </nav>
-
       <div class="topbar-actions">
-        <select id="preset-select" title="Load authentic Pachinko machine preset">
+        <select id="preset-select" title="Load authentic Pachinko machine preset" aria-label="Machine Preset">
           <option value="masamura_1948">Masamura Classic (1948)</option>
           <option value="nishijin_tulip">Nishijin Tulip Cascade (1974)</option>
           <option value="hanemono_wings">Hanemono Wing Master (1985)</option>
           <option value="fever_dejipachi">Neon Shibuya Fever (Modern)</option>
           <option value="blank_canvas">Empty Workshop Canvas</option>
         </select>
-        <select id="theme-select" title="Cabinet art &amp; finish theme">
+        <select id="theme-select" class="edit-only-action" title="Cabinet art &amp; finish theme" aria-label="Cabinet Theme">
           <option value="cobalt_chrome">Masamura Cobalt</option>
           <option value="shogun_walnut">Shogun Walnut</option>
           <option value="sakura_gold">Sakura Brass</option>
           <option value="neon_shibuya">Neon Shibuya</option>
         </select>
-        <button id="btn-io" class="btn" title="Export or Import Board JSON">Save / Load</button>
-        <button id="btn-guide" class="btn" title="Pachinko Anatomy &amp; Engineering Guide">Anatomy Guide</button>
-        <button id="btn-mute" class="btn" title="Toggle Web Audio sound effects">Sound: On</button>
+        <button id="btn-io" class="btn btn-sm edit-only-action" title="Export or Import Board JSON">Save / Load</button>
+        <button id="btn-guide" class="btn btn-sm edit-only-action" title="Pachinko Anatomy &amp; Engineering Guide">Guide</button>
       </div>
     </header>
 
-    <!-- Main 3-Column Studio -->
-    <main class="workspace">
-      <!-- Left Sidebar: Draggable Component Palette -->
+    <!-- Main Studio Workspace -->
+    <main id="workspace" class="workspace">
+      <!-- Left Sidebar (Desktop) / Below Blueprint (Mobile): Component Palette -->
       <aside id="sidebar-left" class="sidebar-left" aria-label="Pachinko Component Palette">
         <div class="panel-header">
-          <span>Machine Parts</span>
-          <span style="font-size:10px;color:var(--text-muted)">Drag or Click</span>
+          <span>Blueprint Parts</span>
+          <span class="panel-hint-desktop">Drag or Tap</span>
+          <span class="panel-hint-mobile">Tap to Add</span>
         </div>
         <div id="palette-container" class="panel-scroll"></div>
       </aside>
 
-      <!-- Center Stage: 2D Blueprint + 3D Three.js Cabinet -->
+      <!-- Center Stage: Either 2D Blueprint OR 3D Play Parlor -->
       <section class="stage-area">
-        <!-- 2D Board Editor Pane -->
-        <div id="pane-2d" class="pane">
+        <!-- 2D Board Blueprint Pane -->
+        <div id="pane-2d" class="pane hidden">
           <div class="pane-toolbar">
             <div class="toolbar-group">
               <button id="btn-undo" class="btn btn-sm" title="Undo (Ctrl+Z)">Undo</button>
@@ -803,106 +1136,81 @@ input[type="range"] {
               <button id="btn-clear-board" class="btn btn-sm btn-danger" title="Remove all components">Clear</button>
             </div>
           </div>
-          <div class="canvas-host">
+          <div class="canvas-host canvas-host-2d">
             <canvas id="editor-canvas"></canvas>
             <div class="viewport-hud">
               <div class="hud-pill">
                 <span>Parts: <strong id="hud-parts">0</strong></span>
                 <span>Nails: <strong id="hud-nails">0</strong></span>
-                <span>Tight Gaps: <strong id="hud-jams">0</strong></span>
+                <span>Tight: <strong id="hud-jams">0</strong></span>
               </div>
-              <div class="hud-pill">Drag cyan handles to resize · Del to remove</div>
+              <div class="hud-pill hud-desktop-tip">Drag cyan handles to resize · Del to remove</div>
             </div>
           </div>
+          <button id="btn-scroll-parts" class="mobile-scroll-cue" type="button">
+            ↓ Scroll down for Blueprint Components &amp; Inspector
+          </button>
         </div>
 
-        <!-- 3D Three.js Parlor Pane -->
+        <!-- 3D Three.js Play Parlor Pane -->
         <div id="pane-3d" class="pane">
-          <div class="pane-toolbar">
-            <div class="toolbar-group">
-              <button class="btn btn-sm cam-btn active" data-cam="front">Front</button>
-              <button class="btn btn-sm cam-btn" data-cam="angled">3/4</button>
-              <button class="btn btn-sm cam-btn" data-cam="closeup">Zoom</button>
-              <button class="btn btn-sm cam-btn" data-cam="top">Top</button>
+          <div class="pane-toolbar pane-toolbar-3d">
+            <div class="view3d-segmented" role="radiogroup" aria-label="3D View Mode">
+              <button id="view3d-normal" class="btn btn-sm view3d-btn active" data-view3d="normal" role="radio" aria-checked="true">Normal</button>
+              <button id="view3d-heatmap" class="btn btn-sm view3d-btn" data-view3d="heatmap" role="radio" aria-checked="false">Heatmap</button>
+              <button id="view3d-ballcam" class="btn btn-sm view3d-btn" data-view3d="ballcam" role="radio" aria-checked="false">Ball Cam</button>
             </div>
-            <div class="toolbar-group">
-              <button id="btn-glass" class="btn btn-sm btn-toggle active" title="Toggle front glass reflection">Glass</button>
-              <button id="btn-heat-3d" class="btn btn-sm btn-toggle" title="Overlay live flow heatmap in 3D">Heat</button>
-              <select id="sim-speed" title="Physics time scale" style="padding:3px 6px;font-size:11px">
-                <option value="0.35">0.35×</option>
-                <option value="0.6">0.6×</option>
-                <option value="1" selected>1.0×</option>
-                <option value="1.75">1.75×</option>
-              </select>
+            <div class="hud-inline-3d">
+              <span>Balls: <strong id="hud-active-balls">0</strong></span>
+              <span>Bank: <strong id="hud-bank">120</strong></span>
             </div>
           </div>
-          <div class="canvas-host">
+
+          <div class="canvas-host canvas-host-3d">
             <div id="three-container"></div>
             <div id="fever-banner" class="fever-banner">★ 777 FEVER MODE — ATTACKER OPEN! ★</div>
-            <div class="viewport-hud">
-              <div class="hud-pill">
-                <span>Active Balls: <strong id="hud-active-balls">0</strong></span>
-                <span>Bank: <strong id="hud-bank">120</strong></span>
+            <div id="ballcam-status" class="ballcam-badge" aria-live="polite">BALL CAM · READY</div>
+          </div>
+
+          <!-- Focused 3D Play Controls: ONLY Ball Velocity Slider + Fire Button (Hold for Continuous) -->
+          <div class="play-dock" aria-label="Play Controls">
+            <div class="play-velocity">
+              <div class="control-label">
+                <label for="slider-power">Ball Velocity</label>
+                <span id="val-power" class="val">62%</span>
               </div>
-              <div class="hud-pill">Space: Fire · Drag 3D to Orbit · Scroll to Zoom</div>
+              <input id="slider-power" type="range" min="18" max="100" step="1" value="62" aria-label="Ball Velocity">
             </div>
+            <button id="btn-fire" class="btn btn-fire" type="button" title="Tap to fire one ball, hold for continuous fire (Space)">
+              <span class="fire-main">FIRE</span>
+              <span class="fire-sub">Hold for continuous</span>
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- Right Sidebar: Launch Controls, Telemetry & Component Inspector -->
-      <aside class="sidebar-right" aria-label="Launch Controls and Component Inspector">
+      <!-- Right Sidebar (Desktop Blueprint Mode) / Scrollable Below Parts (Mobile Blueprint Mode) -->
+      <aside id="sidebar-right" class="sidebar-right" aria-label="Component Inspector and Board Tuning">
         <div class="panel-scroll">
-          <!-- Ball Injection Controls -->
+          <!-- Selected Component Inspector -->
           <div class="section-card">
             <div class="section-title">
-              <span>Ball Injector</span>
-              <span id="launch-mode-badge" style="color:var(--sky)">Arch Rail</span>
+              <span>Component Inspector</span>
+              <span id="inspector-type-tag" style="color:var(--text-dim);font-weight:600">None</span>
             </div>
-            <div class="segmented">
-              <button id="mode-arch" class="btn btn-sm btn-toggle active">Classic Arch Rail</button>
-              <button id="mode-turret" class="btn btn-sm btn-toggle">Aimed Angle Nozzle</button>
-            </div>
-
-            <div class="control-row">
-              <div class="control-label">
-                <span id="lbl-power">Shooter Power (Handoru)</span>
-                <span id="val-power" class="val">62%</span>
-              </div>
-              <input id="slider-power" type="range" min="18" max="100" step="1" value="62">
-            </div>
-
-            <div id="turret-controls" style="display:none">
-              <div class="control-row">
-                <div class="control-label">
-                  <span>Injection Angle</span>
-                  <span id="val-angle" class="val">0°</span>
-                </div>
-                <input id="slider-angle" type="range" min="-68" max="68" step="1" value="0">
-              </div>
-              <div class="control-row">
-                <div class="control-label">
-                  <span>Nozzle Position (X)</span>
-                  <span id="val-turret-x" class="val">250 mm</span>
-                </div>
-                <input id="slider-turret-x" type="range" min="110" max="390" step="2" value="250">
-              </div>
-            </div>
-
-            <div class="launch-actions">
-              <button id="btn-fire" class="btn btn-fire">FIRE BALL (Space)</button>
-              <button id="btn-burst" class="btn btn-primary">Burst ×10</button>
-              <button id="btn-autofire" class="btn btn-toggle">Auto-Fire: Off</button>
-              <button id="btn-clear-balls" class="btn btn-sm">Clear Balls</button>
-              <button id="btn-quick-sim" class="btn btn-sm btn-accent" title="Simulate 100 balls rapidly to benchmark RTP &amp; build flow heatmap">Sim 100 Balls</button>
+            <div id="inspector-body">
+              <div class="inspector-empty">Select any part on the 2D blueprint to inspect, resize, rotate, or tune its payout &amp; link group.</div>
             </div>
           </div>
 
-          <!-- Board Performance Telemetry -->
+          <!-- Board Performance & Benchmark Telemetry -->
           <div class="section-card">
             <div class="section-title">
-              <span>Board Performance</span>
-              <button id="btn-reset-stats" class="btn btn-sm">Reset</button>
+              <span>Board Benchmark</span>
+              <div style="display:flex;gap:4px">
+                <button id="btn-quick-sim" class="btn btn-sm btn-accent" title="Simulate 100 balls rapidly to benchmark RTP &amp; build flow heatmap">Sim 100</button>
+                <button id="btn-reset-stats" class="btn btn-sm">Reset</button>
+              </div>
             </div>
             <div class="kpi-grid">
               <div class="kpi-box">
@@ -923,17 +1231,6 @@ input[type="range"] {
               </div>
             </div>
             <div id="hit-breakdown" class="hit-breakdown"></div>
-          </div>
-
-          <!-- Selected Component Inspector -->
-          <div class="section-card">
-            <div class="section-title">
-              <span>Component Inspector</span>
-              <span id="inspector-type-tag" style="color:var(--text-dim);font-weight:600">None</span>
-            </div>
-            <div id="inspector-body">
-              <div class="inspector-empty">Select any part on the 2D blueprint to inspect, resize, rotate, or tune its payout &amp; link group.</div>
-            </div>
           </div>
 
           <!-- Board Physics Tuning -->
@@ -975,7 +1272,7 @@ input[type="range"] {
       </div>
       <div class="modal-body">
         <h3>1. What All Pachinko Machines Share</h3>
-        <p>From Takeichi Masamura's 1948 Nagoya blueprint to 1970s Nishijin mechanical boards and modern digital Fever parlors, every Pachinko machine combines a standardized <strong>11.0 mm chrome steel ball</strong> (~5.5 g), a vertical playfield tilted <strong>3°–5° off vertical</strong> behind glass, a curved <strong>outer shooter arch</strong>, and a tuned maze of <strong>brass nails (<em>kugi</em>)</strong> leading down to an <strong>Out Hole</strong>.</p>
+        <p>From Takeichi Masamura's 1948 Nagoya blueprint to 1970s Nishijin mechanical boards and modern digital Fever parlors, every Pachinko machine combines a standardized <strong>11.0 mm chrome steel ball</strong> (~5.5 g), a vertical playfield tilted <strong>3°–5° off vertical</strong>, a curved <strong>outer shooter arch</strong>, and a tuned maze of <strong>brass nails (<em>kugi</em>)</strong> leading down to an <strong>Out Hole</strong>.</p>
         <h3>2. Core Building Blocks in Your Palette</h3>
         <ul>
           <li><strong>Brass Nails &amp; Arrays (<em>Kugi / Tenkugi</em>):</strong> Place a diamond crown at top center to split ball flow, diagonal armor lines (<em>Yoroi</em>) along the walls, and tight guard pairs around pockets. Use the <strong>11mm Gauge</strong> overlay to catch gaps narrower than 11.4 mm that cause ball jams.</li>
@@ -985,11 +1282,11 @@ input[type="range"] {
           <li><strong>Hanemono Wings (<em>Hane</em>):</strong> 1980s articulated mechanical wings that rhythmically flap open to scoop falling balls into a high-payout V-zone.</li>
           <li><strong>Warp Tunnels (<em>Wāpu</em>):</strong> Drag both the <code>IN</code> portal and <code>OUT</code> spout independently in 2D to ferry side-lane shots straight onto a central stage.</li>
         </ul>
-        <h3>3. How to Tune Your Machine Like a <em>Kugishi</em> (Nail Master)</h3>
+        <h3>3. How to Tune &amp; Play Your Machine</h3>
         <ul>
-          <li>Use <strong>Split Studio</strong> to drag parts in 2D and see the 3D machine update live.</li>
-          <li>Switch between <strong>Classic Arch Rail</strong> (launch power controls drop zone from left → center → right) and <strong>Aimed Angle Nozzle</strong> (inject steel balls at exact angles into any lane).</li>
-          <li>Click <strong>Sim 100 Balls</strong> and enable <strong>Heatmap</strong> to measure your board's true <strong>Payout Ratio (RTP)</strong> and spot dead zones or overly generous funnels! Real parlor machines typically aim for 85%–115% RTP during normal testing.</li>
+          <li>Use <strong>2D Blueprint</strong> to place, mirror, and tune parts, then switch to <strong>3D Play</strong> to launch balls with the velocity slider and hold-to-fire button.</li>
+          <li>Switch 3D view modes between <strong>Normal</strong>, <strong>Heatmap</strong> (ball-flow density), and <strong>Ball Cam</strong> (dynamic chase camera following each steel ball).</li>
+          <li>Click <strong>Sim 100</strong> in Blueprint mode to benchmark your board's true <strong>Payout Ratio (RTP)</strong> and build a flow heatmap! Real parlor machines typically aim for 85%–115% RTP during normal testing.</li>
         </ul>
       </div>
     </div>
@@ -4329,10 +4626,12 @@ input[type="range"] {
       this.viewW = w;
       this.viewH = h;
 
-      const pad = 18;
-      this.scale = Math.min((w - pad * 2) / BOARD.W, (h - pad * 2) / BOARD.H);
+      const padSide = 16;
+      const padTop = 14;
+      const padBottom = 42;
+      this.scale = Math.min((w - padSide * 2) / BOARD.W, (h - padTop - padBottom) / BOARD.H);
       this.offsetX = (w - BOARD.W * this.scale) * 0.5;
-      this.offsetY = (h - BOARD.H * this.scale) * 0.5;
+      this.offsetY = padTop + (h - padTop - padBottom - BOARD.H * this.scale) * 0.5;
       this.render();
     }
 
@@ -4359,14 +4658,35 @@ input[type="range"] {
     _bindEvents() {
       const canvas = this.canvas;
 
+      // Allow vertical scrolling on empty canvas space on touchscreens,
+      // while locking scroll when touching/dragging a component or handle.
+      canvas.addEventListener('touchstart', (e) => {
+        if (!this.board || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const pt = this.screenToBoard(touch.clientX, touch.clientY);
+        const sel = this.getSelected();
+        if (sel && this._hitTestHandles(sel, pt.x, pt.y, true)) {
+          e.preventDefault();
+          return;
+        }
+        if (this._hitTestComponent(pt.x, pt.y, true)) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (this.drag) e.preventDefault();
+      }, { passive: false });
+
       canvas.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || !this.board) return;
+        const isTouch = e.pointerType === 'touch';
         const pt = this.screenToBoard(e.clientX, e.clientY);
 
         // 1. Check handles of currently selected component first
         const sel = this.getSelected();
         if (sel) {
-          const handle = this._hitTestHandles(sel, pt.x, pt.y);
+          const handle = this._hitTestHandles(sel, pt.x, pt.y, isTouch);
           if (handle) {
             if (this.opts.onBeforeChange) this.opts.onBeforeChange();
             const partner = this.mirrorMode ? this._findMirrorPartner(sel) : null;
@@ -4385,7 +4705,7 @@ input[type="range"] {
         }
 
         // 2. Check component hit test (reverse order = top-most first)
-        const hit = this._hitTestComponent(pt.x, pt.y);
+        const hit = this._hitTestComponent(pt.x, pt.y, isTouch);
         if (hit) {
           this.setSelected(hit.comp.id);
           if (this.opts.onBeforeChange) this.opts.onBeforeChange();
@@ -4571,47 +4891,48 @@ input[type="range"] {
       return handles;
     }
 
-    _hitTestHandles(c, bx, by) {
+    _hitTestHandles(c, bx, by, isTouch) {
       const handles = this._getHandles(c);
-      const hitR = Math.max(8, 10 / this.scale);
+      const hitR = isTouch ? Math.max(14, 18 / this.scale) : Math.max(8, 10 / this.scale);
       for (const h of handles) {
         if (Math.hypot(bx - h.x, by - h.y) <= hitR) return h.id;
       }
       return null;
     }
 
-    _hitTestComponent(bx, by) {
+    _hitTestComponent(bx, by, isTouch) {
+      const pad = isTouch ? 6 : 0;
       const comps = this.board.components;
       for (let i = comps.length - 1; i >= 0; i--) {
         const c = comps[i];
         if (c.type === 'warp') {
-          if (Math.hypot(bx - c.exitX, by - c.exitY) <= (c.radius || 13) + 6) {
+          if (Math.hypot(bx - c.exitX, by - c.exitY) <= (c.radius || 13) + 6 + pad) {
             return { comp: c, sub: 'warpExit' };
           }
-          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 13) + 6) {
+          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 13) + 6 + pad) {
             return { comp: c, sub: 'body' };
           }
         } else if (c.type === 'rail') {
           const pts = getRailPolyline(c, 6);
           for (let j = 0; j < pts.length - 1; j++) {
             const d = this._distToSegment(bx, by, pts[j].x, pts[j].y, pts[j + 1].x, pts[j + 1].y);
-            if (d <= (c.thickness || 5) + 8) return { comp: c, sub: 'body' };
+            if (d <= (c.thickness || 5) + 8 + pad) return { comp: c, sub: 'body' };
           }
         } else if (c.type === 'nail_cluster') {
           const pts = expandNailCluster(c);
           for (const p of pts) {
-            if (Math.hypot(bx - p.x, by - p.y) <= 10) return { comp: c, sub: 'body' };
+            if (Math.hypot(bx - p.x, by - p.y) <= 10 + pad) return { comp: c, sub: 'body' };
           }
-          if (Math.hypot(bx - c.x, by - c.y) <= 14) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= 14 + pad) return { comp: c, sub: 'body' };
         } else if (c.type === 'nail') {
-          if (Math.hypot(bx - c.x, by - c.y) <= 10) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= 10 + pad) return { comp: c, sub: 'body' };
         } else if (c.type === 'windmill' || c.type === 'bumper') {
-          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 16) + 5) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 16) + 5 + pad) return { comp: c, sub: 'body' };
         } else if (c.type === 'tulip') {
-          if (Math.hypot(bx - c.x, by - c.y) <= 20 * (c.scale || 1)) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= 20 * (c.scale || 1) + pad) return { comp: c, sub: 'body' };
         } else {
-          const hw = (c.width || 28) * 0.5 + 6;
-          if (Math.abs(bx - c.x) <= hw && Math.abs(by - c.y) <= 18) return { comp: c, sub: 'body' };
+          const hw = (c.width || 28) * 0.5 + 6 + pad;
+          if (Math.abs(bx - c.x) <= hw && Math.abs(by - c.y) <= 18 + pad) return { comp: c, sub: 'body' };
         }
       }
       return null;
@@ -5189,7 +5510,7 @@ input[type="range"] {
   class PachinkoRenderer3D {
     constructor(container) {
       this.container = container;
-      this.showGlass = true;
+      this.viewMode3D = 'normal'; // 'normal' | 'heatmap' | 'ballcam'
       this.showHeatmap = false;
       this.showTrails = true;
       this.currentThemeId = null;
@@ -5197,14 +5518,24 @@ input[type="range"] {
       this.dynamicMeshes = new Map();
       this.sparks = [];
       this.launchConfig = { mode: 'arch', power: 0.62, angleDeg: 0, turretX: BOARD.PLAY_CX };
+      this._hasPreviewPts = false;
+
+      // Ball Cam chasing state
+      this.chaseBallId = null;
+      this.ballCamActive = false;
+      this._ballCamLook = new THREE.Vector3(0, 0.02, 0);
+      this._chaseVelSmooth = new THREE.Vector2(0, 0);
+      this._lastBallPos = new THREE.Vector3(0, 0.45, 0.08);
+      this._lingerTimer = 0;
+      this._userOrbited = false;
 
       this._initThree();
       this._initCabinet();
       this._initBallAndNailInstancing();
       this._initAimAndHeatmapOverlays();
       this._initSparkSystem();
-      this.setCameraPreset('front');
       this.resize();
+      this.resetCameraToFullBoard();
     }
 
     _initThree() {
@@ -5243,10 +5574,15 @@ input[type="range"] {
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.07;
         this.controls.minDistance = 3.2;
-        this.controls.maxDistance = 16;
+        this.controls.maxDistance = 24;
         this.controls.maxPolarAngle = Math.PI * 0.72;
         this.controls.minPolarAngle = Math.PI * 0.18;
-        this.controls.target.set(0, 0.05, 0);
+        this.controls.target.set(0, 0.02, 0);
+        this.controls.addEventListener('start', () => {
+          if (this.viewMode3D !== 'ballcam') {
+            this._userOrbited = true;
+          }
+        });
       }
 
       // Parlor Studio Lighting
@@ -5287,16 +5623,6 @@ input[type="range"] {
         darkMetal: new THREE.MeshStandardMaterial({ color: 0x161f30, metalness: 0.65, roughness: 0.38, envMapIntensity: 0.45 }),
         cabinetWood: new THREE.MeshStandardMaterial({ color: 0x26150b, metalness: 0.22, roughness: 0.36, envMapIntensity: 0.14 }),
         cabinetTrim: new THREE.MeshStandardMaterial({ color: 0xc99a45, metalness: 0.85, roughness: 0.24, envMapIntensity: 0.95 }),
-        glass: new THREE.MeshPhysicalMaterial({
-          color: 0xdff2ff,
-          transparent: true,
-          opacity: 0.06,
-          roughness: 0.06,
-          metalness: 0.05,
-          reflectivity: 0.65,
-          envMapIntensity: 0.45,
-          depthWrite: false,
-        }),
       };
 
       // Group for user-placed components
@@ -5526,11 +5852,6 @@ input[type="range"] {
       outHole.position.copy(to3D(BOARD.PLAY_CX, BOARD.OUT_HOLE_Y + 2, 2));
       this.cabinetRoot.add(outHole);
 
-      // Front Glass Pane (subtle reflections, toggleable)
-      this.glassMesh = new THREE.Mesh(new THREE.PlaneGeometry(bw + 0.06, bh + 0.06), this.mats.glass);
-      this.glassMesh.position.set(0, 0, 0.24);
-      this.cabinetRoot.add(this.glassMesh);
-
       // Subtle decorative cabinet LED border trim
       const trimLeft = new THREE.Mesh(new THREE.BoxGeometry(0.04, bh + 0.1, 0.05), this.mats.cabinetTrim);
       trimLeft.position.set(-bw * 0.5 - 0.02, 0, 0.42);
@@ -5678,7 +5999,6 @@ input[type="range"] {
 
       this.mats.cabinetWood.color.setHex(theme.cabinetColor);
       this.mats.cabinetTrim.color.setHex(theme.cabinetTrim);
-      this.mats.glass.color.setHex(theme.glassTint);
 
       if (this.backboardMat.map) this.backboardMat.map.dispose();
       this.backboardMat.map = this._makeBackboardTexture(theme);
@@ -5716,8 +6036,10 @@ input[type="range"] {
         }
         this.previewLine.geometry.setDrawRange(0, n);
         pos.needsUpdate = true;
-        this.previewLine.visible = true;
+        this._hasPreviewPts = true;
+        this.previewLine.visible = !(this.viewMode3D === 'ballcam' && this.ballCamActive);
       } else {
+        this._hasPreviewPts = false;
         this.previewLine.visible = false;
       }
     }
@@ -6215,39 +6537,168 @@ input[type="range"] {
       this.heatTex.needsUpdate = true;
     }
 
-    setCameraPreset(name) {
-      if (!this.camera || !this.controls) return;
-      if (name === 'angled') {
-        this.camera.position.set(4.4, 1.2, 9.8);
+    _computeBaseCameraPos() {
+      const aspect = (this.camera && this.camera.aspect) ? this.camera.aspect : 1;
+      const vFov = (38 * Math.PI) / 180;
+      const tanHalfV = Math.tan(vFov * 0.5);
+      // Fit full cabinet (5.52 wide x 7.02 tall) with breathing margin in both portrait & landscape
+      const zForHeight = (7.45 * 0.5) / tanHalfV;
+      const zForWidth = (5.9 * 0.5) / (tanHalfV * Math.max(0.35, aspect));
+      const z = Math.max(zForHeight, zForWidth);
+      return new THREE.Vector3(0, 0.02, z);
+    }
+
+    resetCameraToFullBoard() {
+      if (!this.camera) return;
+      const pos = this._computeBaseCameraPos();
+      this.camera.fov = 38;
+      this.camera.updateProjectionMatrix();
+      this.camera.position.copy(pos);
+      if (this.controls) {
         this.controls.target.set(0, 0.02, 0);
-      } else if (name === 'closeup') {
-        this.camera.position.set(0.2, -0.4, 5.4);
-        this.controls.target.set(0, -0.35, 0);
-      } else if (name === 'top') {
-        this.camera.position.set(0, 3.8, 8.2);
-        this.controls.target.set(0, 0.65, 0);
+        this.controls.maxDistance = Math.max(20, pos.z + 6);
+        this.controls.update();
       } else {
-        // front — shows entire cabinet from top Fever marquee to bottom chrome tray!
-        this.camera.position.set(0, 0.04, 11.4);
-        this.controls.target.set(0, 0.02, 0);
+        this.camera.lookAt(0, 0.02, 0);
       }
-      this.controls.update();
+      this._ballCamLook.set(0, 0.02, 0);
+    }
+
+    setViewMode3D(mode) {
+      const next = (mode === 'heatmap' || mode === 'ballcam') ? mode : 'normal';
+      const prev = this.viewMode3D;
+      this.viewMode3D = next;
+      this.showHeatmap = (next === 'heatmap');
+
+      if (next === 'ballcam') {
+        if (this.controls) {
+          this.controls.enabled = false;
+          this._ballCamLook.copy(this.controls.target);
+        }
+        this.chaseBallId = null;
+        this._lingerTimer = 0;
+        this._chaseVelSmooth.set(0, 0);
+      } else {
+        if (this.controls) this.controls.enabled = true;
+        this.ballCamActive = false;
+        this.previewLine.visible = this._hasPreviewPts;
+        if (prev === 'ballcam' || (next === 'normal' && prev === 'normal')) {
+          this._userOrbited = false;
+          this.resetCameraToFullBoard();
+        }
+      }
+    }
+
+    _updateBallCam(physics, dt) {
+      this.cabinetRoot.updateMatrixWorld(true);
+      const balls = physics.balls;
+
+      // Keep tracking the locked ball until it finishes, then acquire newest active ball
+      let ball = null;
+      if (this.chaseBallId != null) {
+        ball = balls.find((b) => b.id === this.chaseBallId) || null;
+      }
+      if (!ball && balls.length > 0) {
+        ball = balls[balls.length - 1];
+        this.chaseBallId = ball.id;
+        this._lingerTimer = 0;
+        this._chaseVelSmooth.set(ball.vx * SCALE, -ball.vy * SCALE);
+      } else if (!ball) {
+        this.chaseBallId = null;
+      }
+
+      const aspect = this.camera.aspect || 1;
+      const safeDt = Math.min(0.05, Math.max(0.001, dt || 0.016));
+      let desiredLocalPos;
+      let desiredLocalLook;
+      let targetFov;
+      let posRate;
+      let lookRate;
+
+      if (ball) {
+        this.ballCamActive = true;
+        const zOff = ball.warping ? 14 : 7.5;
+        const bPos = to3D(ball.x, ball.y, zOff);
+        this._lastBallPos.copy(bPos);
+        this._lingerTimer = 0.45;
+
+        const vx3 = ball.vx * SCALE;
+        const vy3 = -ball.vy * SCALE;
+        const velAlpha = 1 - Math.exp(-safeDt * 5.0);
+        this._chaseVelSmooth.x += (vx3 - this._chaseVelSmooth.x) * velAlpha;
+        this._chaseVelSmooth.y += (vy3 - this._chaseVelSmooth.y) * velAlpha;
+
+        const zDist = 2.05 + Math.max(0, (0.85 - aspect) * 1.45);
+        if (ball.inShooter) {
+          desiredLocalPos = new THREE.Vector3(bPos.x + 0.52, bPos.y - 0.12, zDist * 0.92);
+          desiredLocalLook = new THREE.Vector3(bPos.x + 0.18, bPos.y + 0.35, 0.08);
+        } else {
+          const lx = Math.max(-0.34, Math.min(0.34, this._chaseVelSmooth.x * 0.08));
+          const ly = Math.max(-0.42, Math.min(0.24, this._chaseVelSmooth.y * 0.07 - 0.14));
+          desiredLocalPos = new THREE.Vector3(bPos.x * 0.92 - lx * 0.3, bPos.y + 0.42, zDist);
+          desiredLocalLook = new THREE.Vector3(bPos.x + lx, bPos.y + ly, 0.08);
+        }
+        targetFov = 48;
+        posRate = 8.5;
+        lookRate = 11.5;
+      } else if (this._lingerTimer > 0) {
+        this._lingerTimer -= safeDt;
+        this.ballCamActive = false;
+        const zDist = 2.35 + Math.max(0, (0.85 - aspect) * 1.45);
+        desiredLocalPos = new THREE.Vector3(this._lastBallPos.x * 0.85, this._lastBallPos.y + 0.35, zDist);
+        desiredLocalLook = new THREE.Vector3(this._lastBallPos.x, this._lastBallPos.y, 0.08);
+        targetFov = 46;
+        posRate = 4.5;
+        lookRate = 6.0;
+      } else {
+        this.ballCamActive = false;
+        const readyZ = 4.5 + Math.max(0, (0.8 - aspect) * 2.6);
+        desiredLocalPos = new THREE.Vector3(-0.35, 0.72, readyZ);
+        desiredLocalLook = new THREE.Vector3(-0.15, 0.52, 0.08);
+        targetFov = 42;
+        posRate = 3.5;
+        lookRate = 4.5;
+      }
+
+      // Transform from tilted cabinet-local space into world space
+      desiredLocalPos.applyMatrix4(this.cabinetRoot.matrixWorld);
+      desiredLocalLook.applyMatrix4(this.cabinetRoot.matrixWorld);
+
+      const posAlpha = 1 - Math.exp(-safeDt * posRate);
+      const lookAlpha = 1 - Math.exp(-safeDt * lookRate);
+      this.camera.position.lerp(desiredLocalPos, posAlpha);
+      this._ballCamLook.lerp(desiredLocalLook, lookAlpha);
+
+      const nextFov = this.camera.fov + (targetFov - this.camera.fov) * (1 - Math.exp(-safeDt * 5.0));
+      if (Math.abs(nextFov - this.camera.fov) > 0.01) {
+        this.camera.fov = nextFov;
+        this.camera.updateProjectionMatrix();
+      }
+
+      this.camera.lookAt(this._ballCamLook);
+      if (this.controls) this.controls.target.copy(this._ballCamLook);
+      this.previewLine.visible = this._hasPreviewPts && !this.ballCamActive;
     }
 
     resize() {
-      const w = Math.max(240, this.container.clientWidth || 640);
-      const h = Math.max(240, this.container.clientHeight || 600);
+      const w = Math.max(200, this.container.clientWidth || 640);
+      const h = Math.max(200, this.container.clientHeight || 600);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      if (this.viewMode3D !== 'ballcam') {
+        const base = this._computeBaseCameraPos();
+        if (this.controls) this.controls.maxDistance = Math.max(20, base.z + 6);
+        if (!this._userOrbited) {
+          this.resetCameraToFullBoard();
+        }
+      }
     }
 
     /**
      * Syncs all dynamic 3D objects from the physics engine and renders one frame.
      */
     renderFrame(physics, dt) {
-      this.glassMesh.visible = this.showGlass;
-
       // 1. Update Instanced Steel Ball Bearings
       const balls = physics.balls;
       const count = Math.min(MAX_BALL_INSTANCES, balls.length);
@@ -6360,7 +6811,12 @@ input[type="range"] {
       // 5. Optional 3D Heatmap Overlay
       this._updateHeatmapTexture(physics);
 
-      if (this.controls) this.controls.update();
+      // 6. Camera update (Ball Cam chase or OrbitControls)
+      if (this.viewMode3D === 'ballcam') {
+        this._updateBallCam(physics, dt);
+      } else if (this.controls) {
+        this.controls.update();
+      }
       this.renderer.render(this.scene, this.camera);
     }
   }
@@ -6378,6 +6834,8 @@ input[type="range"] {
   const { clonePreset } = global.PachinkoPresets;
 
   const STORAGE_KEY = 'pachinko_craft_studio_board_v1';
+  const HOLD_FIRE_DELAY = 0.24;    // seconds before continuous fire starts on long press
+  const HOLD_FIRE_INTERVAL = 0.18; // seconds between continuous shots while held
 
   const PALETTE_ICONS = {
     nail: '●',
@@ -6395,22 +6853,24 @@ input[type="range"] {
 
   class PachinkoStudioApp {
     constructor() {
-      this.viewMode = 'split'; // 'split' | 'edit' | 'play'
+      this.viewMode = 'play'; // 'play' (3D Play) | 'edit' (2D Blueprint)
+      this.viewMode3D = 'normal'; // 'normal' | 'heatmap' | 'ballcam'
       this.board = this._loadInitialBoard();
       this.undoStack = [];
       this.redoStack = [];
 
       this.launchCfg = {
-        mode: 'arch', // 'arch' | 'turret'
+        mode: 'arch',
         power: 0.62,
         angleDeg: 0,
         turretX: BOARD.PLAY_CX,
       };
-      this.autoFire = false;
-      this.autoFireAccum = 0;
-      this.burstRemaining = 0;
-      this.burstAccum = 0;
-      this.simSpeed = 1.0;
+
+      // Long-press continuous fire state
+      this.fireHeld = false;
+      this.fireHoldElapsed = 0;
+      this.fireRepeatAccum = 0;
+      this.spaceHeld = false;
 
       // Audio
       this.audio = new global.PachinkoAudio();
@@ -6447,7 +6907,8 @@ input[type="range"] {
       this._syncControlsFromBoard();
       this._updateLaunchPreview();
       this._updateHUD();
-      this._setViewMode('split');
+      this._setViewMode3D('normal');
+      this._setViewMode('play');
 
       // Start main animation loop
       this.lastFrameTime = performance.now();
@@ -6524,6 +6985,25 @@ input[type="range"] {
       if (!isDragging) this._safeSaveStorage();
     }
 
+    _startContinuousFire() {
+      if (this.fireHeld) return;
+      this.fireHeld = true;
+      this.fireHoldElapsed = 0;
+      this.fireRepeatAccum = 0;
+      const fireBtn = document.getElementById('btn-fire');
+      if (fireBtn) fireBtn.classList.add('firing');
+      this.physics.launchBall(this.launchCfg);
+    }
+
+    _stopContinuousFire() {
+      this.fireHeld = false;
+      this.spaceHeld = false;
+      this.fireHoldElapsed = 0;
+      this.fireRepeatAccum = 0;
+      const fireBtn = document.getElementById('btn-fire');
+      if (fireBtn) fireBtn.classList.remove('firing');
+    }
+
     _buildPalette() {
       const host = document.getElementById('palette-container');
       host.innerHTML = '';
@@ -6561,13 +7041,18 @@ input[type="range"] {
             e.dataTransfer.effectAllowed = 'copy';
           });
 
-          // Click-to-add directly onto board center (slightly jittered so repeated clicks don't overlap)
+          // Tap / click to add directly onto board center (slightly jittered so repeated adds don't overlap)
           item.addEventListener('click', () => {
-            if (this.viewMode === 'play') this._setViewMode('split');
+            if (this.viewMode !== 'edit') this._setViewMode('edit');
             const jx = (Math.random() - 0.5) * 40;
             const jy = (Math.random() - 0.5) * 40;
             this.editor.addComponentAt(def.type, BOARD.PLAY_CX + jx, 220 + jy);
             this.showToast(`Added ${def.name}`);
+            // On mobile portrait, scroll smoothly back up to the blueprint so the user sees the new part
+            if (window.innerWidth <= 820) {
+              const ws = document.getElementById('workspace');
+              if (ws) ws.scrollTo({ top: 0, behavior: 'smooth' });
+            }
           });
 
           grid.appendChild(item);
@@ -6579,7 +7064,7 @@ input[type="range"] {
     }
 
     _bindUI() {
-      // View Mode Tabs
+      // View Mode Tabs (3D Play vs 2D Blueprint)
       document.querySelectorAll('.mode-tab').forEach((btn) => {
         btn.addEventListener('click', () => this._setViewMode(btn.dataset.mode));
       });
@@ -6611,7 +7096,7 @@ input[type="range"] {
         muteBtn.textContent = this.audio.muted ? 'Sound: Off' : 'Sound: On';
       });
 
-      // Editor Toolbar
+      // 2D Blueprint Toolbar
       document.getElementById('btn-undo').addEventListener('click', () => this.undo());
       document.getElementById('btn-redo').addEventListener('click', () => this.redo());
 
@@ -6636,15 +7121,12 @@ input[type="range"] {
         this.editor.render();
       });
 
-      const syncHeatmap = (active) => {
-        this.editor.showHeatmap = active;
-        this.renderer3d.showHeatmap = active;
-        document.getElementById('btn-heat-2d').classList.toggle('active', active);
-        document.getElementById('btn-heat-3d').classList.toggle('active', active);
+      const heat2dBtn = document.getElementById('btn-heat-2d');
+      heat2dBtn.addEventListener('click', () => {
+        this.editor.showHeatmap = !this.editor.showHeatmap;
+        heat2dBtn.classList.toggle('active', this.editor.showHeatmap);
         this.editor.render();
-      };
-      document.getElementById('btn-heat-2d').addEventListener('click', () => syncHeatmap(!this.editor.showHeatmap));
-      document.getElementById('btn-heat-3d').addEventListener('click', () => syncHeatmap(!this.renderer3d.showHeatmap));
+      });
 
       document.getElementById('btn-clear-board').addEventListener('click', () => {
         this._pushUndo();
@@ -6654,38 +7136,22 @@ input[type="range"] {
         this.showToast('Cleared board components');
       });
 
-      // 3D Toolbar
-      document.querySelectorAll('.cam-btn').forEach((btn) => {
+      const scrollPartsBtn = document.getElementById('btn-scroll-parts');
+      if (scrollPartsBtn) {
+        scrollPartsBtn.addEventListener('click', () => {
+          const palette = document.getElementById('sidebar-left');
+          if (palette) palette.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      // 3D View Mode Switcher (Normal | Heatmap | Ball Cam)
+      document.querySelectorAll('.view3d-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          this.renderer3d.setCameraPreset(btn.dataset.cam);
+          this._setViewMode3D(btn.dataset.view3d);
         });
       });
 
-      const glassBtn = document.getElementById('btn-glass');
-      glassBtn.addEventListener('click', () => {
-        this.renderer3d.showGlass = !this.renderer3d.showGlass;
-        glassBtn.classList.toggle('active', this.renderer3d.showGlass);
-      });
-
-      document.getElementById('sim-speed').addEventListener('change', (e) => {
-        this.simSpeed = parseFloat(e.target.value) || 1.0;
-      });
-
-      // Launch Mode Controls
-      const setLaunchMode = (mode) => {
-        this.launchCfg.mode = mode;
-        document.getElementById('mode-arch').classList.toggle('active', mode === 'arch');
-        document.getElementById('mode-turret').classList.toggle('active', mode === 'turret');
-        document.getElementById('turret-controls').style.display = mode === 'turret' ? 'block' : 'none';
-        document.getElementById('launch-mode-badge').textContent = mode === 'turret' ? 'Angle Nozzle' : 'Arch Rail';
-        document.getElementById('lbl-power').textContent = mode === 'turret' ? 'Injection Velocity' : 'Shooter Power (Handoru)';
-        this._updateLaunchPreview();
-      };
-      document.getElementById('mode-arch').addEventListener('click', () => setLaunchMode('arch'));
-      document.getElementById('mode-turret').addEventListener('click', () => setLaunchMode('turret'));
-
+      // Focused 3D Play Controls: Ball Velocity Slider + Hold-to-Fire Button
       const powerSlider = document.getElementById('slider-power');
       powerSlider.addEventListener('input', () => {
         this.launchCfg.power = parseInt(powerSlider.value, 10) / 100;
@@ -6693,51 +7159,38 @@ input[type="range"] {
         this._updateLaunchPreview();
       });
 
-      const angleSlider = document.getElementById('slider-angle');
-      angleSlider.addEventListener('input', () => {
-        this.launchCfg.angleDeg = parseInt(angleSlider.value, 10);
-        document.getElementById('val-angle').textContent = (this.launchCfg.angleDeg > 0 ? '+' : '') + this.launchCfg.angleDeg + '°';
-        this._updateLaunchPreview();
+      const fireBtn = document.getElementById('btn-fire');
+      fireBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+      fireBtn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        try {
+          fireBtn.setPointerCapture(e.pointerId);
+        } catch (err) {
+          // Ignore if capture is unavailable
+        }
+        this._startContinuousFire();
       });
 
-      const turretXSlider = document.getElementById('slider-turret-x');
-      turretXSlider.addEventListener('input', () => {
-        this.launchCfg.turretX = parseInt(turretXSlider.value, 10);
-        document.getElementById('val-turret-x').textContent = this.launchCfg.turretX + ' mm';
-        this._updateLaunchPreview();
-      });
+      const stopFireHandler = () => {
+        if (!this.spaceHeld) this._stopContinuousFire();
+      };
+      fireBtn.addEventListener('pointerup', stopFireHandler);
+      fireBtn.addEventListener('pointercancel', stopFireHandler);
+      fireBtn.addEventListener('lostpointercapture', stopFireHandler);
+      window.addEventListener('blur', () => this._stopContinuousFire());
 
-      document.getElementById('btn-fire').addEventListener('click', () => {
-        this.physics.launchBall(this.launchCfg);
-      });
-
-      document.getElementById('btn-burst').addEventListener('click', () => {
-        this.burstRemaining += 10;
-        this.burstAccum = 0;
-      });
-
-      const autoBtn = document.getElementById('btn-autofire');
-      autoBtn.addEventListener('click', () => {
-        this.autoFire = !this.autoFire;
-        autoBtn.classList.toggle('active', this.autoFire);
-        autoBtn.textContent = this.autoFire ? 'Auto-Fire: On' : 'Auto-Fire: Off';
-      });
-
-      document.getElementById('btn-clear-balls').addEventListener('click', () => {
-        this.physics.clearBalls();
-        this.burstRemaining = 0;
-      });
-
+      // Benchmark & Stats in Blueprint Sidebar
       document.getElementById('btn-reset-stats').addEventListener('click', () => {
         this.physics.resetStats();
         this.editor.render();
         this._updateTelemetry();
       });
 
-      // Quick 100-Ball Benchmark Simulator!
       document.getElementById('btn-quick-sim').addEventListener('click', () => {
         const res = this.physics.runQuickBenchmark(100, this.launchCfg);
-        syncHeatmap(true);
+        this.editor.showHeatmap = true;
+        heat2dBtn.classList.add('active');
         this._updateTelemetry();
         this.editor.render();
         this.showToast(
@@ -6838,11 +7291,16 @@ input[type="range"] {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
           return;
         }
-        if (e.code === 'Space') {
+        if (e.code === 'Space' && this.viewMode === 'play') {
           e.preventDefault();
-          this.physics.launchBall(this.launchCfg);
+          if (!this.spaceHeld) {
+            this.spaceHeld = true;
+            this._startContinuousFire();
+          }
           return;
         }
+        if (this.viewMode !== 'edit') return;
+
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
           e.preventDefault();
           if (e.shiftKey) this.redo();
@@ -6875,30 +7333,76 @@ input[type="range"] {
         }
       });
 
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && this.spaceHeld) {
+          this._stopContinuousFire();
+        }
+      });
+
       window.addEventListener('resize', () => {
-        this.editor.resize();
-        this.renderer3d.resize();
+        if (this.viewMode === 'edit') this.editor.resize();
+        if (this.viewMode === 'play') this.renderer3d.resize();
       });
     }
 
     _setViewMode(mode) {
-      this.viewMode = mode;
+      const next = mode === 'edit' ? 'edit' : 'play';
+      this.viewMode = next;
+      if (next !== 'play') this._stopContinuousFire();
+
+      const shell = document.getElementById('app-shell');
+      if (shell) {
+        shell.classList.toggle('mode-play', next === 'play');
+        shell.classList.toggle('mode-edit', next === 'edit');
+      }
+
       document.querySelectorAll('.mode-tab').forEach((t) => {
-        t.classList.toggle('active', t.dataset.mode === mode);
+        const isActive = t.dataset.mode === next;
+        t.classList.toggle('active', isActive);
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
+
       const p2d = document.getElementById('pane-2d');
       const p3d = document.getElementById('pane-3d');
-      const leftSide = document.getElementById('sidebar-left');
+      p2d.classList.toggle('hidden', next === 'play');
+      p3d.classList.toggle('hidden', next === 'edit');
 
-      p2d.classList.toggle('hidden', mode === 'play');
-      p3d.classList.toggle('hidden', mode === 'edit');
-      leftSide.style.display = mode === 'play' ? 'none' : 'flex';
+      const ws = document.getElementById('workspace');
+      if (ws) ws.scrollTop = 0;
 
-      // Force canvas & WebGL resize after layout change
+      // Force canvas / WebGL resize after layout settles
       requestAnimationFrame(() => {
-        if (mode !== 'play') this.editor.resize();
-        if (mode !== 'edit') this.renderer3d.resize();
+        if (next === 'edit') {
+          this.editor.resize();
+        } else {
+          this.renderer3d.resize();
+        }
       });
+    }
+
+    _setViewMode3D(mode) {
+      const next = (mode === 'heatmap' || mode === 'ballcam') ? mode : 'normal';
+      this.viewMode3D = next;
+      document.querySelectorAll('.view3d-btn').forEach((btn) => {
+        const active = btn.dataset.view3d === next;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+      this.renderer3d.setViewMode3D(next);
+      this._updateBallCamBadge();
+    }
+
+    _updateBallCamBadge() {
+      const badge = document.getElementById('ballcam-status');
+      if (!badge) return;
+      if (this.viewMode3D === 'ballcam') {
+        badge.classList.add('active');
+        badge.textContent = this.renderer3d.ballCamActive
+          ? 'BALL CAM · CHASING'
+          : 'BALL CAM · PRESS FIRE';
+      } else {
+        badge.classList.remove('active');
+      }
     }
 
     _syncControlsFromBoard() {
@@ -6921,7 +7425,7 @@ input[type="range"] {
     _updateLaunchPreview() {
       const pts = this.physics.computeLaunchPreview(this.launchCfg);
       this.editor.previewPoints = pts;
-      this.editor.render();
+      if (this.viewMode === 'edit') this.editor.render();
       this.renderer3d.setLaunchConfig(this.launchCfg, pts);
     }
 
@@ -7088,7 +7592,7 @@ input[type="range"] {
         body.appendChild(row);
       }
 
-      // Action Buttons (Mirror Twin, Duplicate, Explode Cluster, Delete)
+      // Action Buttons (Duplicate, Mirror Twin, Explode Cluster, Delete)
       const actions = document.createElement('div');
       actions.className = 'inspector-actions';
 
@@ -7157,6 +7661,8 @@ input[type="range"] {
         feverBanner.classList.remove('active');
       }
 
+      this._updateBallCamBadge();
+
       const hb = st.hitsByType;
       document.getElementById('hit-breakdown').innerHTML = `
         <span class="hit-chip">Tulip: ${hb.tulip || 0}</span>
@@ -7180,34 +7686,29 @@ input[type="range"] {
       const rawDt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
       this.lastFrameTime = now;
 
-      // Auto-Fire & Burst Spawners
-      if (this.autoFire) {
-        this.autoFireAccum += rawDt;
-        if (this.autoFireAccum >= 0.42) {
-          this.autoFireAccum = 0;
-          this.physics.launchBall(this.launchCfg);
-        }
-      }
-      if (this.burstRemaining > 0) {
-        this.burstAccum += rawDt;
-        if (this.burstAccum >= 0.14) {
-          this.burstAccum = 0;
-          this.burstRemaining--;
-          this.physics.launchBall(this.launchCfg);
+      // Long-press continuous fire in 3D Play Mode
+      if (this.fireHeld && this.viewMode === 'play') {
+        this.fireHoldElapsed += rawDt;
+        if (this.fireHoldElapsed >= HOLD_FIRE_DELAY) {
+          this.fireRepeatAccum += rawDt;
+          while (this.fireRepeatAccum >= HOLD_FIRE_INTERVAL) {
+            this.fireRepeatAccum -= HOLD_FIRE_INTERVAL;
+            this.physics.launchBall(this.launchCfg);
+          }
         }
       }
 
-      // Step Physics (even when in split or play mode; pause balls only if none active)
-      if (this.viewMode !== 'edit' || this.physics.balls.length > 0) {
-        this.physics.step(rawDt * this.simSpeed, true);
+      // Step Physics in 3D Play mode (or while active balls remain)
+      if (this.viewMode === 'play' || this.physics.balls.length > 0) {
+        this.physics.step(rawDt, true);
       }
 
-      if (this.viewMode !== 'edit') {
+      if (this.viewMode === 'play') {
         this.renderer3d.renderFrame(this.physics, rawDt);
       }
 
       // Refresh 2D heatmap live when enabled & balls are moving
-      if (this.viewMode !== 'play' && this.editor.showHeatmap && this.physics.balls.length > 0) {
+      if (this.viewMode === 'edit' && this.editor.showHeatmap && this.physics.balls.length > 0) {
         this.editor.render();
       }
 

@@ -90,10 +90,12 @@
       this.viewW = w;
       this.viewH = h;
 
-      const pad = 18;
-      this.scale = Math.min((w - pad * 2) / BOARD.W, (h - pad * 2) / BOARD.H);
+      const padSide = 16;
+      const padTop = 14;
+      const padBottom = 42;
+      this.scale = Math.min((w - padSide * 2) / BOARD.W, (h - padTop - padBottom) / BOARD.H);
       this.offsetX = (w - BOARD.W * this.scale) * 0.5;
-      this.offsetY = (h - BOARD.H * this.scale) * 0.5;
+      this.offsetY = padTop + (h - padTop - padBottom - BOARD.H * this.scale) * 0.5;
       this.render();
     }
 
@@ -120,14 +122,35 @@
     _bindEvents() {
       const canvas = this.canvas;
 
+      // Allow vertical scrolling on empty canvas space on touchscreens,
+      // while locking scroll when touching/dragging a component or handle.
+      canvas.addEventListener('touchstart', (e) => {
+        if (!this.board || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const pt = this.screenToBoard(touch.clientX, touch.clientY);
+        const sel = this.getSelected();
+        if (sel && this._hitTestHandles(sel, pt.x, pt.y, true)) {
+          e.preventDefault();
+          return;
+        }
+        if (this._hitTestComponent(pt.x, pt.y, true)) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (this.drag) e.preventDefault();
+      }, { passive: false });
+
       canvas.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || !this.board) return;
+        const isTouch = e.pointerType === 'touch';
         const pt = this.screenToBoard(e.clientX, e.clientY);
 
         // 1. Check handles of currently selected component first
         const sel = this.getSelected();
         if (sel) {
-          const handle = this._hitTestHandles(sel, pt.x, pt.y);
+          const handle = this._hitTestHandles(sel, pt.x, pt.y, isTouch);
           if (handle) {
             if (this.opts.onBeforeChange) this.opts.onBeforeChange();
             const partner = this.mirrorMode ? this._findMirrorPartner(sel) : null;
@@ -146,7 +169,7 @@
         }
 
         // 2. Check component hit test (reverse order = top-most first)
-        const hit = this._hitTestComponent(pt.x, pt.y);
+        const hit = this._hitTestComponent(pt.x, pt.y, isTouch);
         if (hit) {
           this.setSelected(hit.comp.id);
           if (this.opts.onBeforeChange) this.opts.onBeforeChange();
@@ -332,47 +355,48 @@
       return handles;
     }
 
-    _hitTestHandles(c, bx, by) {
+    _hitTestHandles(c, bx, by, isTouch) {
       const handles = this._getHandles(c);
-      const hitR = Math.max(8, 10 / this.scale);
+      const hitR = isTouch ? Math.max(14, 18 / this.scale) : Math.max(8, 10 / this.scale);
       for (const h of handles) {
         if (Math.hypot(bx - h.x, by - h.y) <= hitR) return h.id;
       }
       return null;
     }
 
-    _hitTestComponent(bx, by) {
+    _hitTestComponent(bx, by, isTouch) {
+      const pad = isTouch ? 6 : 0;
       const comps = this.board.components;
       for (let i = comps.length - 1; i >= 0; i--) {
         const c = comps[i];
         if (c.type === 'warp') {
-          if (Math.hypot(bx - c.exitX, by - c.exitY) <= (c.radius || 13) + 6) {
+          if (Math.hypot(bx - c.exitX, by - c.exitY) <= (c.radius || 13) + 6 + pad) {
             return { comp: c, sub: 'warpExit' };
           }
-          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 13) + 6) {
+          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 13) + 6 + pad) {
             return { comp: c, sub: 'body' };
           }
         } else if (c.type === 'rail') {
           const pts = getRailPolyline(c, 6);
           for (let j = 0; j < pts.length - 1; j++) {
             const d = this._distToSegment(bx, by, pts[j].x, pts[j].y, pts[j + 1].x, pts[j + 1].y);
-            if (d <= (c.thickness || 5) + 8) return { comp: c, sub: 'body' };
+            if (d <= (c.thickness || 5) + 8 + pad) return { comp: c, sub: 'body' };
           }
         } else if (c.type === 'nail_cluster') {
           const pts = expandNailCluster(c);
           for (const p of pts) {
-            if (Math.hypot(bx - p.x, by - p.y) <= 10) return { comp: c, sub: 'body' };
+            if (Math.hypot(bx - p.x, by - p.y) <= 10 + pad) return { comp: c, sub: 'body' };
           }
-          if (Math.hypot(bx - c.x, by - c.y) <= 14) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= 14 + pad) return { comp: c, sub: 'body' };
         } else if (c.type === 'nail') {
-          if (Math.hypot(bx - c.x, by - c.y) <= 10) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= 10 + pad) return { comp: c, sub: 'body' };
         } else if (c.type === 'windmill' || c.type === 'bumper') {
-          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 16) + 5) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= (c.radius || 16) + 5 + pad) return { comp: c, sub: 'body' };
         } else if (c.type === 'tulip') {
-          if (Math.hypot(bx - c.x, by - c.y) <= 20 * (c.scale || 1)) return { comp: c, sub: 'body' };
+          if (Math.hypot(bx - c.x, by - c.y) <= 20 * (c.scale || 1) + pad) return { comp: c, sub: 'body' };
         } else {
-          const hw = (c.width || 28) * 0.5 + 6;
-          if (Math.abs(bx - c.x) <= hw && Math.abs(by - c.y) <= 18) return { comp: c, sub: 'body' };
+          const hw = (c.width || 28) * 0.5 + 6 + pad;
+          if (Math.abs(bx - c.x) <= hw && Math.abs(by - c.y) <= 18 + pad) return { comp: c, sub: 'body' };
         }
       }
       return null;

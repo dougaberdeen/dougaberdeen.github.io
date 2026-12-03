@@ -6,6 +6,8 @@
   const { clonePreset } = global.PachinkoPresets;
 
   const STORAGE_KEY = 'pachinko_craft_studio_board_v1';
+  const HOLD_FIRE_DELAY = 0.24;    // seconds before continuous fire starts on long press
+  const HOLD_FIRE_INTERVAL = 0.18; // seconds between continuous shots while held
 
   const PALETTE_ICONS = {
     nail: '●',
@@ -23,22 +25,24 @@
 
   class PachinkoStudioApp {
     constructor() {
-      this.viewMode = 'split'; // 'split' | 'edit' | 'play'
+      this.viewMode = 'play'; // 'play' (3D Play) | 'edit' (2D Blueprint)
+      this.viewMode3D = 'normal'; // 'normal' | 'heatmap' | 'ballcam'
       this.board = this._loadInitialBoard();
       this.undoStack = [];
       this.redoStack = [];
 
       this.launchCfg = {
-        mode: 'arch', // 'arch' | 'turret'
+        mode: 'arch',
         power: 0.62,
         angleDeg: 0,
         turretX: BOARD.PLAY_CX,
       };
-      this.autoFire = false;
-      this.autoFireAccum = 0;
-      this.burstRemaining = 0;
-      this.burstAccum = 0;
-      this.simSpeed = 1.0;
+
+      // Long-press continuous fire state
+      this.fireHeld = false;
+      this.fireHoldElapsed = 0;
+      this.fireRepeatAccum = 0;
+      this.spaceHeld = false;
 
       // Audio
       this.audio = new global.PachinkoAudio();
@@ -75,7 +79,8 @@
       this._syncControlsFromBoard();
       this._updateLaunchPreview();
       this._updateHUD();
-      this._setViewMode('split');
+      this._setViewMode3D('normal');
+      this._setViewMode('play');
 
       // Start main animation loop
       this.lastFrameTime = performance.now();
@@ -152,6 +157,25 @@
       if (!isDragging) this._safeSaveStorage();
     }
 
+    _startContinuousFire() {
+      if (this.fireHeld) return;
+      this.fireHeld = true;
+      this.fireHoldElapsed = 0;
+      this.fireRepeatAccum = 0;
+      const fireBtn = document.getElementById('btn-fire');
+      if (fireBtn) fireBtn.classList.add('firing');
+      this.physics.launchBall(this.launchCfg);
+    }
+
+    _stopContinuousFire() {
+      this.fireHeld = false;
+      this.spaceHeld = false;
+      this.fireHoldElapsed = 0;
+      this.fireRepeatAccum = 0;
+      const fireBtn = document.getElementById('btn-fire');
+      if (fireBtn) fireBtn.classList.remove('firing');
+    }
+
     _buildPalette() {
       const host = document.getElementById('palette-container');
       host.innerHTML = '';
@@ -189,13 +213,18 @@
             e.dataTransfer.effectAllowed = 'copy';
           });
 
-          // Click-to-add directly onto board center (slightly jittered so repeated clicks don't overlap)
+          // Tap / click to add directly onto board center (slightly jittered so repeated adds don't overlap)
           item.addEventListener('click', () => {
-            if (this.viewMode === 'play') this._setViewMode('split');
+            if (this.viewMode !== 'edit') this._setViewMode('edit');
             const jx = (Math.random() - 0.5) * 40;
             const jy = (Math.random() - 0.5) * 40;
             this.editor.addComponentAt(def.type, BOARD.PLAY_CX + jx, 220 + jy);
             this.showToast(`Added ${def.name}`);
+            // On mobile portrait, scroll smoothly back up to the blueprint so the user sees the new part
+            if (window.innerWidth <= 820) {
+              const ws = document.getElementById('workspace');
+              if (ws) ws.scrollTo({ top: 0, behavior: 'smooth' });
+            }
           });
 
           grid.appendChild(item);
@@ -207,7 +236,7 @@
     }
 
     _bindUI() {
-      // View Mode Tabs
+      // View Mode Tabs (3D Play vs 2D Blueprint)
       document.querySelectorAll('.mode-tab').forEach((btn) => {
         btn.addEventListener('click', () => this._setViewMode(btn.dataset.mode));
       });
@@ -239,7 +268,7 @@
         muteBtn.textContent = this.audio.muted ? 'Sound: Off' : 'Sound: On';
       });
 
-      // Editor Toolbar
+      // 2D Blueprint Toolbar
       document.getElementById('btn-undo').addEventListener('click', () => this.undo());
       document.getElementById('btn-redo').addEventListener('click', () => this.redo());
 
@@ -264,15 +293,12 @@
         this.editor.render();
       });
 
-      const syncHeatmap = (active) => {
-        this.editor.showHeatmap = active;
-        this.renderer3d.showHeatmap = active;
-        document.getElementById('btn-heat-2d').classList.toggle('active', active);
-        document.getElementById('btn-heat-3d').classList.toggle('active', active);
+      const heat2dBtn = document.getElementById('btn-heat-2d');
+      heat2dBtn.addEventListener('click', () => {
+        this.editor.showHeatmap = !this.editor.showHeatmap;
+        heat2dBtn.classList.toggle('active', this.editor.showHeatmap);
         this.editor.render();
-      };
-      document.getElementById('btn-heat-2d').addEventListener('click', () => syncHeatmap(!this.editor.showHeatmap));
-      document.getElementById('btn-heat-3d').addEventListener('click', () => syncHeatmap(!this.renderer3d.showHeatmap));
+      });
 
       document.getElementById('btn-clear-board').addEventListener('click', () => {
         this._pushUndo();
@@ -282,38 +308,22 @@
         this.showToast('Cleared board components');
       });
 
-      // 3D Toolbar
-      document.querySelectorAll('.cam-btn').forEach((btn) => {
+      const scrollPartsBtn = document.getElementById('btn-scroll-parts');
+      if (scrollPartsBtn) {
+        scrollPartsBtn.addEventListener('click', () => {
+          const palette = document.getElementById('sidebar-left');
+          if (palette) palette.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      // 3D View Mode Switcher (Normal | Heatmap | Ball Cam)
+      document.querySelectorAll('.view3d-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          this.renderer3d.setCameraPreset(btn.dataset.cam);
+          this._setViewMode3D(btn.dataset.view3d);
         });
       });
 
-      const glassBtn = document.getElementById('btn-glass');
-      glassBtn.addEventListener('click', () => {
-        this.renderer3d.showGlass = !this.renderer3d.showGlass;
-        glassBtn.classList.toggle('active', this.renderer3d.showGlass);
-      });
-
-      document.getElementById('sim-speed').addEventListener('change', (e) => {
-        this.simSpeed = parseFloat(e.target.value) || 1.0;
-      });
-
-      // Launch Mode Controls
-      const setLaunchMode = (mode) => {
-        this.launchCfg.mode = mode;
-        document.getElementById('mode-arch').classList.toggle('active', mode === 'arch');
-        document.getElementById('mode-turret').classList.toggle('active', mode === 'turret');
-        document.getElementById('turret-controls').style.display = mode === 'turret' ? 'block' : 'none';
-        document.getElementById('launch-mode-badge').textContent = mode === 'turret' ? 'Angle Nozzle' : 'Arch Rail';
-        document.getElementById('lbl-power').textContent = mode === 'turret' ? 'Injection Velocity' : 'Shooter Power (Handoru)';
-        this._updateLaunchPreview();
-      };
-      document.getElementById('mode-arch').addEventListener('click', () => setLaunchMode('arch'));
-      document.getElementById('mode-turret').addEventListener('click', () => setLaunchMode('turret'));
-
+      // Focused 3D Play Controls: Ball Velocity Slider + Hold-to-Fire Button
       const powerSlider = document.getElementById('slider-power');
       powerSlider.addEventListener('input', () => {
         this.launchCfg.power = parseInt(powerSlider.value, 10) / 100;
@@ -321,51 +331,38 @@
         this._updateLaunchPreview();
       });
 
-      const angleSlider = document.getElementById('slider-angle');
-      angleSlider.addEventListener('input', () => {
-        this.launchCfg.angleDeg = parseInt(angleSlider.value, 10);
-        document.getElementById('val-angle').textContent = (this.launchCfg.angleDeg > 0 ? '+' : '') + this.launchCfg.angleDeg + '°';
-        this._updateLaunchPreview();
+      const fireBtn = document.getElementById('btn-fire');
+      fireBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+      fireBtn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        try {
+          fireBtn.setPointerCapture(e.pointerId);
+        } catch (err) {
+          // Ignore if capture is unavailable
+        }
+        this._startContinuousFire();
       });
 
-      const turretXSlider = document.getElementById('slider-turret-x');
-      turretXSlider.addEventListener('input', () => {
-        this.launchCfg.turretX = parseInt(turretXSlider.value, 10);
-        document.getElementById('val-turret-x').textContent = this.launchCfg.turretX + ' mm';
-        this._updateLaunchPreview();
-      });
+      const stopFireHandler = () => {
+        if (!this.spaceHeld) this._stopContinuousFire();
+      };
+      fireBtn.addEventListener('pointerup', stopFireHandler);
+      fireBtn.addEventListener('pointercancel', stopFireHandler);
+      fireBtn.addEventListener('lostpointercapture', stopFireHandler);
+      window.addEventListener('blur', () => this._stopContinuousFire());
 
-      document.getElementById('btn-fire').addEventListener('click', () => {
-        this.physics.launchBall(this.launchCfg);
-      });
-
-      document.getElementById('btn-burst').addEventListener('click', () => {
-        this.burstRemaining += 10;
-        this.burstAccum = 0;
-      });
-
-      const autoBtn = document.getElementById('btn-autofire');
-      autoBtn.addEventListener('click', () => {
-        this.autoFire = !this.autoFire;
-        autoBtn.classList.toggle('active', this.autoFire);
-        autoBtn.textContent = this.autoFire ? 'Auto-Fire: On' : 'Auto-Fire: Off';
-      });
-
-      document.getElementById('btn-clear-balls').addEventListener('click', () => {
-        this.physics.clearBalls();
-        this.burstRemaining = 0;
-      });
-
+      // Benchmark & Stats in Blueprint Sidebar
       document.getElementById('btn-reset-stats').addEventListener('click', () => {
         this.physics.resetStats();
         this.editor.render();
         this._updateTelemetry();
       });
 
-      // Quick 100-Ball Benchmark Simulator!
       document.getElementById('btn-quick-sim').addEventListener('click', () => {
         const res = this.physics.runQuickBenchmark(100, this.launchCfg);
-        syncHeatmap(true);
+        this.editor.showHeatmap = true;
+        heat2dBtn.classList.add('active');
         this._updateTelemetry();
         this.editor.render();
         this.showToast(
@@ -466,11 +463,16 @@
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
           return;
         }
-        if (e.code === 'Space') {
+        if (e.code === 'Space' && this.viewMode === 'play') {
           e.preventDefault();
-          this.physics.launchBall(this.launchCfg);
+          if (!this.spaceHeld) {
+            this.spaceHeld = true;
+            this._startContinuousFire();
+          }
           return;
         }
+        if (this.viewMode !== 'edit') return;
+
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
           e.preventDefault();
           if (e.shiftKey) this.redo();
@@ -503,30 +505,76 @@
         }
       });
 
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && this.spaceHeld) {
+          this._stopContinuousFire();
+        }
+      });
+
       window.addEventListener('resize', () => {
-        this.editor.resize();
-        this.renderer3d.resize();
+        if (this.viewMode === 'edit') this.editor.resize();
+        if (this.viewMode === 'play') this.renderer3d.resize();
       });
     }
 
     _setViewMode(mode) {
-      this.viewMode = mode;
+      const next = mode === 'edit' ? 'edit' : 'play';
+      this.viewMode = next;
+      if (next !== 'play') this._stopContinuousFire();
+
+      const shell = document.getElementById('app-shell');
+      if (shell) {
+        shell.classList.toggle('mode-play', next === 'play');
+        shell.classList.toggle('mode-edit', next === 'edit');
+      }
+
       document.querySelectorAll('.mode-tab').forEach((t) => {
-        t.classList.toggle('active', t.dataset.mode === mode);
+        const isActive = t.dataset.mode === next;
+        t.classList.toggle('active', isActive);
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
+
       const p2d = document.getElementById('pane-2d');
       const p3d = document.getElementById('pane-3d');
-      const leftSide = document.getElementById('sidebar-left');
+      p2d.classList.toggle('hidden', next === 'play');
+      p3d.classList.toggle('hidden', next === 'edit');
 
-      p2d.classList.toggle('hidden', mode === 'play');
-      p3d.classList.toggle('hidden', mode === 'edit');
-      leftSide.style.display = mode === 'play' ? 'none' : 'flex';
+      const ws = document.getElementById('workspace');
+      if (ws) ws.scrollTop = 0;
 
-      // Force canvas & WebGL resize after layout change
+      // Force canvas / WebGL resize after layout settles
       requestAnimationFrame(() => {
-        if (mode !== 'play') this.editor.resize();
-        if (mode !== 'edit') this.renderer3d.resize();
+        if (next === 'edit') {
+          this.editor.resize();
+        } else {
+          this.renderer3d.resize();
+        }
       });
+    }
+
+    _setViewMode3D(mode) {
+      const next = (mode === 'heatmap' || mode === 'ballcam') ? mode : 'normal';
+      this.viewMode3D = next;
+      document.querySelectorAll('.view3d-btn').forEach((btn) => {
+        const active = btn.dataset.view3d === next;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+      this.renderer3d.setViewMode3D(next);
+      this._updateBallCamBadge();
+    }
+
+    _updateBallCamBadge() {
+      const badge = document.getElementById('ballcam-status');
+      if (!badge) return;
+      if (this.viewMode3D === 'ballcam') {
+        badge.classList.add('active');
+        badge.textContent = this.renderer3d.ballCamActive
+          ? 'BALL CAM · CHASING'
+          : 'BALL CAM · PRESS FIRE';
+      } else {
+        badge.classList.remove('active');
+      }
     }
 
     _syncControlsFromBoard() {
@@ -549,7 +597,7 @@
     _updateLaunchPreview() {
       const pts = this.physics.computeLaunchPreview(this.launchCfg);
       this.editor.previewPoints = pts;
-      this.editor.render();
+      if (this.viewMode === 'edit') this.editor.render();
       this.renderer3d.setLaunchConfig(this.launchCfg, pts);
     }
 
@@ -716,7 +764,7 @@
         body.appendChild(row);
       }
 
-      // Action Buttons (Mirror Twin, Duplicate, Explode Cluster, Delete)
+      // Action Buttons (Duplicate, Mirror Twin, Explode Cluster, Delete)
       const actions = document.createElement('div');
       actions.className = 'inspector-actions';
 
@@ -785,6 +833,8 @@
         feverBanner.classList.remove('active');
       }
 
+      this._updateBallCamBadge();
+
       const hb = st.hitsByType;
       document.getElementById('hit-breakdown').innerHTML = `
         <span class="hit-chip">Tulip: ${hb.tulip || 0}</span>
@@ -808,34 +858,29 @@
       const rawDt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
       this.lastFrameTime = now;
 
-      // Auto-Fire & Burst Spawners
-      if (this.autoFire) {
-        this.autoFireAccum += rawDt;
-        if (this.autoFireAccum >= 0.42) {
-          this.autoFireAccum = 0;
-          this.physics.launchBall(this.launchCfg);
-        }
-      }
-      if (this.burstRemaining > 0) {
-        this.burstAccum += rawDt;
-        if (this.burstAccum >= 0.14) {
-          this.burstAccum = 0;
-          this.burstRemaining--;
-          this.physics.launchBall(this.launchCfg);
+      // Long-press continuous fire in 3D Play Mode
+      if (this.fireHeld && this.viewMode === 'play') {
+        this.fireHoldElapsed += rawDt;
+        if (this.fireHoldElapsed >= HOLD_FIRE_DELAY) {
+          this.fireRepeatAccum += rawDt;
+          while (this.fireRepeatAccum >= HOLD_FIRE_INTERVAL) {
+            this.fireRepeatAccum -= HOLD_FIRE_INTERVAL;
+            this.physics.launchBall(this.launchCfg);
+          }
         }
       }
 
-      // Step Physics (even when in split or play mode; pause balls only if none active)
-      if (this.viewMode !== 'edit' || this.physics.balls.length > 0) {
-        this.physics.step(rawDt * this.simSpeed, true);
+      // Step Physics in 3D Play mode (or while active balls remain)
+      if (this.viewMode === 'play' || this.physics.balls.length > 0) {
+        this.physics.step(rawDt, true);
       }
 
-      if (this.viewMode !== 'edit') {
+      if (this.viewMode === 'play') {
         this.renderer3d.renderFrame(this.physics, rawDt);
       }
 
       // Refresh 2D heatmap live when enabled & balls are moving
-      if (this.viewMode !== 'play' && this.editor.showHeatmap && this.physics.balls.length > 0) {
+      if (this.viewMode === 'edit' && this.editor.showHeatmap && this.physics.balls.length > 0) {
         this.editor.render();
       }
 
