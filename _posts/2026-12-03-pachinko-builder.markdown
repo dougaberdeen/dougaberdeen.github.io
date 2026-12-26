@@ -6,6 +6,6 @@ You get more balls and points by getting the balls in certain slots. It's statis
 
 I thought it would be fun to get AI (Antigravity + Gemini in this case) to build a little web game that not only lets you play Pachinko (for free), but also lets you build the playing space. It also produces a heat map of where the balls fly to show the statistical properties.
 
-[Enjoy!](/pachinko-studio/)
+[Enjoy!](/Pachinko-Studio/)
 
 ![Pachink Builder Screenshot](/assets/img/Pachinko.png)
