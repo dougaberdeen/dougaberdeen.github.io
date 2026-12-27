@@ -11,3 +11,4 @@ randomness, similar to music.
 
 [Enjoy!](/FractalMIDI)
 
+![FractalMIDI Studio Screenshot](/assets/img/FractalMIDI.png)
